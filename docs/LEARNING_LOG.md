@@ -63,3 +63,21 @@
 - `src/gateshield/api/system.py`
 - `src/gateshield/main.py`
 - `tests/test_system.py`
+
+---
+
+## Day 3 — HTTP Proxy Fundamentals (2026-12-03)
+
+### What I Learned
+- **Reverse Proxy vs. Regular Endpoint:** A regular endpoint computes a response itself; a reverse proxy receives a client request, translates/filters headers, forwards it to an upstream backend, and relays the upstream's response (or returns `502`/`504` if the upstream fails or times out).
+- **Connection Pooling:** Reusing a single `httpx.AsyncClient` stored in `app.state` via FastAPI `lifespan` avoids opening a new TCP connection for every proxied request.
+- **Hop-by-Hop Headers:** Headers like `Connection`, `Keep-Alive`, `Transfer-Encoding`, and `Proxy-Authorization` apply only to a single network hop and must be stripped by proxies.
+- **Gateway Error Codes:** `502 Bad Gateway` means the upstream was unreachable or returned an invalid network error; `504 Gateway Timeout` means the upstream did not respond before `upstream_timeout_seconds`.
+
+### Files Created / Modified
+- `pyproject.toml` (moved `httpx` to runtime `dependencies`)
+- `.env.example`, `src/gateshield/core/config.py` (added upstream & pool settings)
+- `src/gateshield/services/proxy.py`, `src/gateshield/api/proxy.py`
+- `src/gateshield/mock_upstream.py`, `src/gateshield/main.py`
+- `tests/test_proxy.py`
+- `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`

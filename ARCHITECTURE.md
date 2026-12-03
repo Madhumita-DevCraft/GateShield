@@ -34,7 +34,10 @@ flowchart TD
 | `core/exceptions.py` | Centralized JSON error handlers (HTTP, 422, 500) | Implemented (Day 2) |
 | `middleware/request_id.py` | `X-Request-ID` propagation and access timing logs | Implemented (Day 2) |
 | `api/system.py` | `/health` and `/version` endpoints | Implemented (Day 2) |
-| `main.py` | `create_app()` FastAPI application factory | Implemented (Day 2) |
+| `api/proxy.py` | `/proxy/*` catch-all reverse proxy routes | Implemented (Day 3) |
+| `services/proxy.py` | Async HTTPX reverse proxy, header filtering, timeout/error handling | Implemented (Day 3) |
+| `mock_upstream.py` | Local mock upstream service for development & testing | Implemented (Day 3) |
+| `main.py` | `create_app()` FastAPI application factory & HTTPX lifespan pool | Implemented (Day 2–3) |
 
 ## Configuration Reference
 
