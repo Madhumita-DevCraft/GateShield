@@ -1,0 +1,51 @@
+# GateShield Architecture
+
+## System Overview
+
+GateShield separates the **synchronous API gateway** from the **asynchronous AI/ML intelligence layer**. Every core gateway capability (reverse proxy, authentication, rate limiting, load balancing, circuit breaking, audit logging) must function even if the AI layer is disabled or unavailable.
+
+```mermaid
+flowchart TD
+    Client["Client"] --> GW["GateShield API Gateway (FastAPI / ASGI)"]
+    subgraph Gateway["Critical Request Path (No LLM Calls)"]
+        RID["RequestIDMiddleware (Day 2)"] --> Auth["Auth Middleware (Day 6)"]
+        Auth --> RL["Redis Rate Limiter (Day 4-5)"]
+        RL --> LB["Load Balancer + Circuit Breaker (Day 7-8)"]
+        LB --> Proxy["HTTPX Reverse Proxy (Day 3)"]
+    end
+    Proxy --> Upstream["Upstream Backend Services"]
+    Gateway --> PG["PostgreSQL Audit Logs (Day 9-10)"]
+    Gateway --> Redis["Redis State (Day 4-5)"]
+
+    subgraph Intelligence["Isolated Supporting Systems"]
+        Prom["Prometheus & Grafana (Day 11-12)"]
+        ML["Isolation Forest Anomaly Detection (Day 13-14)"]
+        Rec["Human-in-the-Loop Recommendations (Day 15)"]
+        LLM["Read-Only AI Monitoring Assistant (Day 16)"]
+    end
+```
+
+## Module Layout (`src/gateshield/`)
+
+| Module | Responsibility | Status |
+|---|---|---|
+| `core/config.py` | Typed `Settings` via `pydantic-settings` and `.env` | Implemented (Day 2) |
+| `core/logging.py` | Single-line structured JSON log formatter | Implemented (Day 2) |
+| `core/exceptions.py` | Centralized JSON error handlers (HTTP, 422, 500) | Implemented (Day 2) |
+| `middleware/request_id.py` | `X-Request-ID` propagation and access timing logs | Implemented (Day 2) |
+| `api/system.py` | `/health` and `/version` endpoints | Implemented (Day 2) |
+| `main.py` | `create_app()` FastAPI application factory | Implemented (Day 2) |
+
+## Configuration Reference
+
+Environment variables (see `.env.example`):
+
+| Variable | Default | Description |
+|---|---|---|
+| `APP_NAME` | `GateShield` | Service name returned in health/version payloads |
+| `APP_ENV` | `development` | One of `development`, `staging`, `production`, `test` |
+| `APP_VERSION` | `0.1.0` | Application version |
+| `DEBUG` | `false` | FastAPI debug flag |
+| `LOG_LEVEL` | `INFO` | Root logger level (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`) |
+| `HOST` | `0.0.0.0` | Bind host for Uvicorn |
+| `PORT` | `8000` | Bind port (`1`–`65535`) |

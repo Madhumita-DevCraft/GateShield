@@ -23,3 +23,23 @@ This document records key architectural and engineering decisions for GateShield
 - **Decision:** Use `src/gateshield/` with `pyproject.toml` (PEP 621).
 - **Alternatives Considered:** Flat `app/` directory with `requirements.txt`.
 - **Trade-offs:** `src/` layout prevents accidental imports from the current working directory during testing and ensures tests run against the installed package. `pyproject.toml` centralizes package metadata, dependencies, Ruff, and Pytest configuration in one file.
+
+---
+
+## ADR-003: FastAPI App Factory (`create_app`) and `pydantic-settings`
+
+- **Date:** 2026-12-03 (Day 2)
+- **Status:** Accepted
+- **Context:** Global `app = FastAPI()` instances configured at import time make testing with different settings difficult.
+- **Decision:** Expose a `create_app(settings: Settings | None = None) -> FastAPI` factory in `src/gateshield/main.py`, alongside a module-level `app = create_app()` for Uvicorn. Configuration is loaded and validated via `pydantic-settings`.
+- **Trade-offs:** Slightly more boilerplate than a bare `app = FastAPI()`, but enables isolated test apps with custom settings and clean `dependency_overrides`.
+
+---
+
+## ADR-004: Safe Centralized Error Responses with `X-Request-ID`
+
+- **Date:** 2026-12-03 (Day 2)
+- **Status:** Accepted
+- **Context:** Unhandled exceptions in an API gateway can leak stack traces or internal hostnames to callers, while inconsistent error payloads make debugging hard.
+- **Decision:** Register centralized handlers in `core/exceptions.py` for HTTP exceptions, `RequestValidationError` (422), and unexpected `Exception` (500). All responses include `request_id`, and 500 responses return a generic message while logging full details server-side.
+- **Trade-offs:** Callers do not see raw Python tracebacks in 500 responses (even in dev), so operators use `request_id` to look up the structured server log.
