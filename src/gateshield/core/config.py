@@ -24,6 +24,12 @@ class Settings(BaseSettings):
     host: str = "0.0.0.0"
     port: int = Field(default=8000, ge=1, le=65535)
 
+    # Reverse proxy / upstream settings
+    upstream_base_url: str = "http://127.0.0.1:8001"
+    upstream_timeout_seconds: float = Field(default=5.0, gt=0.0, le=120.0)
+    proxy_max_connections: int = Field(default=100, ge=1, le=1000)
+    proxy_max_keepalive_connections: int = Field(default=20, ge=1, le=500)
+
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
