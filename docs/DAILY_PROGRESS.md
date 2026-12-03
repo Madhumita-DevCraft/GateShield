@@ -17,3 +17,11 @@
   - Implemented `Settings` (`core/config.py`), structured JSON logging (`core/logging.py`), centralized exception handlers (`core/exceptions.py`), `RequestIDMiddleware` (`middleware/request_id.py`), `/health` & `/version` (`api/system.py`), and `create_app()` (`main.py`).
   - Verified 8/8 Pytest tests pass, Ruff passes, and Uvicorn serves `/health`.
   - Documented architecture in `ARCHITECTURE.md` and ADRs 003–004 in `DECISIONS.md`.
+
+## Day 3 — HTTP Proxy Fundamentals
+- **Branch:** `feature/reverse-proxy`
+- **Status:** Completed
+- **Summary:**
+  - Implemented `ReverseProxyService` (`services/proxy.py`) with HTTPX connection pooling, hop-by-hop & sensitive header filtering, `X-Request-ID` forwarding, and `502`/`504` error handling.
+  - Added `/proxy` & `/proxy/{path:path}` routes (`api/proxy.py`), FastAPI `lifespan` pool management (`main.py`), and `mock_upstream.py`.
+  - Verified 15/15 Pytest tests pass and Ruff passes.

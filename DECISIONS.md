@@ -43,3 +43,23 @@ This document records key architectural and engineering decisions for GateShield
 - **Context:** Unhandled exceptions in an API gateway can leak stack traces or internal hostnames to callers, while inconsistent error payloads make debugging hard.
 - **Decision:** Register centralized handlers in `core/exceptions.py` for HTTP exceptions, `RequestValidationError` (422), and unexpected `Exception` (500). All responses include `request_id`, and 500 responses return a generic message while logging full details server-side.
 - **Trade-offs:** Callers do not see raw Python tracebacks in 500 responses (even in dev), so operators use `request_id` to look up the structured server log.
+
+---
+
+## ADR-005: HTTPX Connection Pooling via FastAPI Lifespan
+
+- **Date:** 2026-12-03 (Day 3)
+- **Status:** Accepted
+- **Context:** Creating a new `httpx.AsyncClient` on every incoming request forces a new TCP/TLS handshake per request, hurting latency and exhausting ephemeral ports under load.
+- **Decision:** Create a single `httpx.AsyncClient` with configured `Timeout` and `Limits` in FastAPI's `lifespan` context manager, store it on `app.state.http_client`, and close it cleanly on shutdown. Allow injecting a custom `http_client` into `create_app()` for isolated testing.
+- **Trade-offs:** Requires careful lifecycle management in tests (resolved via `http_client` injection and lazy fallback in `get_proxy_service`), but gives true connection pooling in production.
+
+---
+
+## ADR-006: Hop-by-Hop and Sensitive Header Filtering
+
+- **Date:** 2026-12-03 (Day 3)
+- **Status:** Accepted
+- **Context:** Proxying raw client headers directly upstream can break HTTP framing (hop-by-hop headers like `Connection`, `Transfer-Encoding`, `Content-Length`) or leak gateway credentials (`X-API-Key`, `Authorization`, `Cookie`) to downstream services.
+- **Decision:** Strip RFC 7230 hop-by-hop headers, `Host`, `Content-Length`, and sensitive credential headers (`X-API-Key`, `Authorization`, `Cookie`) in `filter_request_headers`, while forwarding `X-Request-ID` for end-to-end tracing.
+- **Trade-offs:** Downstream services that later need user identity will receive explicit gateway-verified headers rather than raw client API keys.
