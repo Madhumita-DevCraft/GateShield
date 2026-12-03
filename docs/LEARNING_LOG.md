@@ -39,3 +39,27 @@
 - Why `.venv` and `.env` must be in `.gitignore`.
 - Why checking a repository's `LICENSE` file is mandatory before reusing code.
 - How `pyproject.toml` configures Ruff and Pytest alongside package dependencies.
+
+---
+
+## Day 2 — Architecture and FastAPI Foundation (2026-12-03)
+
+### What I Learned
+- **ASGI & FastAPI:** ASGI (Asynchronous Server Gateway Interface) lets Python servers like Uvicorn handle many concurrent I/O-bound requests (like proxying HTTP calls) without blocking a thread per request.
+- **Middleware Pipeline:** Middleware wraps every request before and after route handlers. `RequestIDMiddleware` ensures every request has a unique `X-Request-ID` for tracing and measures latency using `time.perf_counter()`.
+- **Dependency Injection (`Depends`):** FastAPI's `Depends(get_settings)` injects validated configuration into route handlers and can be overridden cleanly in tests.
+- **Pydantic Settings:** Validates environment variables at startup (e.g., rejecting `port=70000`) so misconfigurations fail fast.
+- **Centralized Error Handling:** Returning uniform JSON errors with `request_id` prevents leaking internal stack traces on `500` errors.
+- **Windows Sandbox + `asyncio`:** Discovered via `faulthandler` that Python's `asyncio` `ProactorEventLoop` creates a loopback `socketpair()` self-pipe, which is blocked inside restricted sandboxes and must run with loopback allowed.
+
+### Commands Learned
+- `uvicorn gateshield.main:app --reload` — run the ASGI server locally
+- `python -X faulthandler` — dump Python stack traces on hangs/timeouts
+
+### Files Created / Modified
+- `.env.example`, `pyproject.toml`, `README.md`, `ARCHITECTURE.md`, `DECISIONS.md`
+- `src/gateshield/core/config.py`, `logging.py`, `exceptions.py`
+- `src/gateshield/middleware/request_id.py`
+- `src/gateshield/api/system.py`
+- `src/gateshield/main.py`
+- `tests/test_system.py`

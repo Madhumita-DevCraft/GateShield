@@ -4,7 +4,7 @@
 
 GateShield is a centralized API gateway built with Python and FastAPI, featuring distributed rate limiting (Redis), persistent audit logging (PostgreSQL), resilience patterns (load balancing and circuit breakers), observability (Prometheus and Grafana), and an isolated AI/ML traffic intelligence layer (Isolation Forest anomaly detection, human-in-the-loop rate-limit recommendations, and a read-only monitoring assistant).
 
-> **Project Status:** Day 1 — Project Foundation & Environment Setup (in progress).
+> **Project Status:** Day 2 — Architecture & FastAPI Foundation (completed).
 
 ## Core Architectural Principle
 
@@ -19,15 +19,19 @@ GateShield is a centralized API gateway built with Python and FastAPI, featuring
 - **Observability:** Prometheus, Grafana, structured logging
 - **Testing & DevOps:** Pytest, Locust, Ruff, Bandit, Docker, Docker Compose, GitHub Actions
 
-## Local Setup (Day 1)
+## Local Setup (Day 2)
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
-ruff check .
-pytest
+Copy-Item .env.example .env
+python -m ruff check .
+python -m pytest
+uvicorn gateshield.main:app --reload
 ```
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the system diagram and configuration reference.
 
 ## Reference Repositories & Attribution
 
