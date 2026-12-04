@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from gateshield.core.config import Settings, get_settings
 from gateshield.db.models import AnomalyEvent, PolicyRecommendation, RequestAuditLog
+from gateshield.ml.assistant import MonitoringAssistantService
 from gateshield.ml.recommendations import RecommendationService
 from gateshield.ml.service import IntelligenceService
 from gateshield.services.audit import AuditService
@@ -496,3 +497,42 @@ async def reject_recommendation(
             detail="Recommendation not found.",
         )
     return PolicyRecommendationSummary.from_model(row)
+
+
+class AssistantQueryRequest(BaseModel):
+    """Natural-language operational question for the read-only monitoring assistant."""
+
+    question: str = Field(min_length=3, max_length=500)
+
+
+def get_assistant_service(request: Request) -> MonitoringAssistantService:
+    """Retrieve MonitoringAssistantService from application state or fail 503."""
+    svc: MonitoringAssistantService | None = getattr(
+        request.app.state,
+        "assistant_service",
+        None,
+    )
+    if svc is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI monitoring assistant is disabled.",
+        )
+    return svc
+
+
+AssistantServiceDep = Annotated[
+    MonitoringAssistantService,
+    Depends(get_assistant_service),
+]
+
+
+@router.post(
+    "/ai/assistant/query",
+    dependencies=[AdminGuard],
+)
+async def query_monitoring_assistant(
+    payload: AssistantQueryRequest,
+    assistant_service: AssistantServiceDep,
+) -> dict[str, object]:
+    """Answer an operational question strictly read-only from live telemetry."""
+    return await assistant_service.answer_question(payload.question)
