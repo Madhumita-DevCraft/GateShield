@@ -88,3 +88,11 @@
   - Integrated audit instrumentation into `_handle_proxy_request` (`api/proxy.py`), `ReverseProxyService` (`services/proxy.py`), and `create_app()` (`main.py`), recording `X-Request-ID`, `latency_ms`, `rate_limit_decision`, `circuit_breaker_state`, and `upstream_service` while excluding sensitive headers/bodies.
   - Added protected `GET /admin/audit-logs` and `GET /admin/analytics/summary` endpoints (`api/admin.py`).
   - Verified 45/45 Pytest tests and Ruff pass.
+
+## Day 11 — Prometheus Metrics and Observability
+- **Branch:** `feature/prometheus-metrics`
+- **Status:** Completed
+- **Summary:**
+  - Added `prometheus-client==0.21.1` and implemented `GatewayMetrics` (`services/metrics.py`) with an isolated per-app `CollectorRegistry`.
+  - Exposed `GET /metrics` (`api/system.py`) and instrumented `_handle_proxy_request` (`api/proxy.py`) for request totals, latency histograms, rate-limit decisions, upstream errors, circuit-breaker state, and healthy upstream counts.
+  - Verified 47/47 Pytest tests and Ruff pass.

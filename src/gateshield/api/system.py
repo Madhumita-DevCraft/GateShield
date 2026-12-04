@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Request, Response, status
 
 from gateshield.core.config import Settings, get_settings
 from gateshield.db.session import check_database_health
+from gateshield.services.metrics import GatewayMetrics
 from gateshield.services.redis_client import check_redis_health
 
 router = APIRouter(tags=["system"])
@@ -55,3 +56,17 @@ async def version_info(settings: SettingsDep) -> dict[str, str]:
         "version": settings.app_version,
         "environment": settings.app_env,
     }
+
+
+@router.get("/metrics")
+async def prometheus_metrics(request: Request) -> Response:
+    """Expose Prometheus metrics in standard text exposition format."""
+    metrics: GatewayMetrics | None = getattr(request.app.state, "metrics", None)
+    if metrics is None:
+        return Response(content="", status_code=status.HTTP_200_OK, media_type="text/plain")
+    metrics.update_runtime_gauges(
+        load_balancer=getattr(request.app.state, "load_balancer", None),
+        circuit_breaker=getattr(request.app.state, "circuit_breaker", None),
+    )
+    payload, content_type = metrics.render_latest()
+    return Response(content=payload, media_type=content_type)

@@ -13,6 +13,7 @@ from gateshield.services.audit import AuditService
 from gateshield.services.auth import ApiKeyService
 from gateshield.services.circuit_breaker import CircuitBreaker
 from gateshield.services.load_balancer import RoundRobinLoadBalancer
+from gateshield.services.metrics import GatewayMetrics
 from gateshield.services.proxy import ReverseProxyService
 from gateshield.services.rate_limit_store import RateLimitPolicyStore
 from gateshield.services.rate_limiter import RateLimitRule, SlidingWindowRateLimiter
@@ -212,10 +213,29 @@ async def _handle_proxy_request(
         )
         raise
     finally:
+        elapsed_seconds = time.perf_counter() - start_time
+        latency_ms = round(elapsed_seconds * 1000.0, 3)
+        upstream_service: str | None = getattr(request.state, "upstream_service", None)
+
+        metrics: GatewayMetrics | None = getattr(request.app.state, "metrics", None)
+        if metrics is not None:
+            metrics.record_request(
+                method=request.method,
+                route=request.url.path,
+                status_code=status_code,
+                duration_seconds=elapsed_seconds,
+                rate_limit_decision=rate_limit_decision,
+                circuit_breaker_state=circuit_breaker_state,
+            )
+            if status_code == status.HTTP_504_GATEWAY_TIMEOUT:
+                metrics.record_upstream_error("timeout")
+            elif status_code == status.HTTP_502_BAD_GATEWAY:
+                metrics.record_upstream_error("unavailable")
+            elif status_code >= status.HTTP_500_INTERNAL_SERVER_ERROR and upstream_service:
+                metrics.record_upstream_error("http_5xx")
+
         audit_service: AuditService | None = getattr(request.app.state, "audit_service", None)
         if audit_service is not None:
-            latency_ms = round((time.perf_counter() - start_time) * 1000.0, 3)
-            upstream_service: str | None = getattr(request.state, "upstream_service", None)
             await audit_service.record_request(
                 request_id=request_id,
                 client_id=client_id,

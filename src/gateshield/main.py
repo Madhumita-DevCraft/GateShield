@@ -22,6 +22,7 @@ from gateshield.services.audit import AuditService
 from gateshield.services.auth import ApiKeyService
 from gateshield.services.circuit_breaker import CircuitBreaker
 from gateshield.services.load_balancer import RoundRobinLoadBalancer
+from gateshield.services.metrics import GatewayMetrics
 from gateshield.services.rate_limit_store import RateLimitPolicyStore
 from gateshield.services.rate_limiter import RateLimitRule
 from gateshield.services.redis_client import create_redis_client
@@ -147,6 +148,7 @@ def create_app(
     application.state.db_engine = engine
     application.state.db_session_factory = session_factory
     application.state.audit_service = AuditService(session_factory)
+    application.state.metrics = GatewayMetrics()
     application.state.load_balancer = load_balancer
     application.state.circuit_breaker = (
         CircuitBreaker(
