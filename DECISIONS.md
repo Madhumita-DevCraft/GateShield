@@ -144,3 +144,13 @@ This document records key architectural and engineering decisions for GateShield
 - **Context:** Running PostgreSQL, Redis, GateShield, Prometheus, and Grafana manually with ad-hoc UI setup is error-prone and hard to reproduce across developer machines.
 - **Decision:** Package the gateway in a non-root `python:3.12-slim` `Dockerfile` and orchestrate `postgres`, `redis`, `mock-upstream`, `gateway` (running `alembic upgrade head` before Uvicorn), `prometheus`, and `grafana` in `docker-compose.yml` with file-provisioned datasources and `gateshield-overview.json`.
 - **Trade-offs:** Default development credentials (`gateshield`/`admin`) are provided via `${VAR:-default}` fallbacks for local ease of use and must be overridden via `.env` or secret managers in production.
+
+---
+
+## ADR-016: Isolated Isolation Forest Anomaly Detection with Feature Scaling and Explainability
+
+- **Date:** 2026-12-05 (Day 13)
+- **Status:** Accepted
+- **Context:** Unsupervised traffic anomaly detection must detect abnormal bursts, error spikes, latency regressions, and path-scanning fanout without requiring labeled attack datasets and without touching the synchronous proxy request path.
+- **Decision:** Implement time-windowed feature extraction (`ml/features.py`) and a pure-NumPy standardized Isolation Forest + 3.5-sigma out-of-distribution guard (`ml/anomaly_detector.py`) in an isolated `gateshield.ml` package, persisted via `joblib` and accompanied by baseline mean/std reason tags (`elevated_request_count`, `high_error_rate`, `latency_spike`, etc.). This avoids blocked Cython `.pyd` extensions under Windows Application Control while keeping the algorithm exact and portable.
+- **Trade-offs:** Isolation Forest assumes the majority of training windows represent normal traffic (`contamination=0.05` by default); if trained during an active outage, baselines would be skewed until retrained on clean traffic.

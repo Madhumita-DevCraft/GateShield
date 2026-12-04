@@ -104,3 +104,12 @@
   - Created non-root `Dockerfile`, `.dockerignore`, and full-stack `docker-compose.yml` (`postgres`, `redis`, `mock-upstream`, `gateway`, `prometheus`, `grafana`).
   - Added Prometheus scrape configuration (`observability/prometheus/prometheus.yml`) and auto-provisioned Grafana datasource & `gateshield-overview.json` dashboard.
   - Validated `docker compose config --quiet`, 49/49 Pytest tests, and Ruff checks.
+
+## Day 13 — Feature Engineering and Isolation Forest Anomaly Detection
+- **Branch:** `feature/ml-anomaly-detection`
+- **Status:** Completed
+- **Summary:**
+  - Added `numpy` and `joblib` dependencies in `pyproject.toml`.
+  - Implemented `extract_window_features` and `TrafficWindowFeatures` (`ml/features.py`) to aggregate audit records into 6-dimensional traffic vectors.
+  - Implemented `TrafficAnomalyDetector` (`ml/anomaly_detector.py`) using standardized Isolation Forest + 3.5-sigma out-of-distribution guard with `joblib` persistence and baseline-deviation reason tags.
+  - Verified 51/51 Pytest tests and Ruff pass.

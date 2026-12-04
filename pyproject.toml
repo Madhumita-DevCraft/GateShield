@@ -19,6 +19,8 @@ dependencies = [
     "asyncpg==0.30.0",
     "aiosqlite==0.20.0",
     "prometheus-client==0.21.1",
+    "numpy==2.2.1",
+    "joblib==1.4.2",
 ]
 
 [project.optional-dependencies]
