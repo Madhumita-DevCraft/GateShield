@@ -157,3 +157,11 @@
   - Added `bandit==1.8.0` to `dev` dependencies (`pyproject.toml`) and created `.github/workflows/ci.yml` running Ruff, Bandit, Pytest, and Docker Compose validation.
   - Resolved Bandit findings (`B104` default host `127.0.0.1` in `core/config.py`; `B101` explicit checks in `ml/anomaly_detector.py`) with zero `#nosec` suppressions.
   - Verified 0 Bandit issues, Ruff pass, and 61/61 Pytest tests pass.
+
+## Days 19–21 — Final Hardening, End-to-End Verification & Portfolio Release
+- **Branch:** `feature/final-release`
+- **Status:** Completed
+- **Summary:**
+  - Added full-stack end-to-end platform integration test (`tests/test_end_to_end_platform.py`) exercising Alembic, auth, LB, rate limiting, audit logs, Prometheus, ML train/detect, human-in-the-loop approval, read-only assistant, and key revocation.
+  - Polished `README.md` with complete API surface, local setup, and Docker Compose observability instructions.
+  - Verified 62/62 Pytest tests, Ruff, Bandit (`0` issues), and `docker compose config --quiet` all pass.
