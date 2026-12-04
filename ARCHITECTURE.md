@@ -40,6 +40,7 @@ flowchart TD
 | `services/auth.py` | CSPRNG API-key generation, HMAC-SHA256 hashing, verification, revocation | Implemented (Day 6) |
 | `services/proxy.py` | Async HTTPX reverse proxy, header filtering, timeout/error handling | Implemented (Day 3, 7) |
 | `services/load_balancer.py` | Round-robin load balancer and active upstream health checker | Implemented (Day 7) |
+| `services/circuit_breaker.py` | In-memory 3-state (`CLOSED`/`OPEN`/`HALF_OPEN`) circuit breaker | Implemented (Day 8) |
 | `services/redis_client.py` | Async Redis client lifecycle and readiness ping | Implemented (Day 4) |
 | `services/rate_limiter.py` | Atomic Redis Lua sliding-window rate limiter (`ZSET`), retries & fail policies | Implemented (Day 4–5) |
 | `services/rate_limit_store.py` | Persistent JSON-backed rate-limit policy store | Implemented (Day 5) |
