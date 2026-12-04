@@ -117,3 +117,20 @@
 - `src/gateshield/api/proxy.py`, `src/gateshield/main.py`
 - `tests/test_rate_limiter_reliability.py`
 - `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
+
+---
+
+## Day 6 — Authentication and API Security (2026-12-05)
+
+### What I Learned
+- **Authentication vs. Authorization:** Authentication proves *who* the caller is (`X-API-Key` -> `client_id`); Authorization decides *what* they can access (`X-Admin-Key` required for `/admin/clients`).
+- **Never Store Plaintext API Keys:** Keys are generated with `secrets.token_urlsafe(32)` and stored only as `HMAC-SHA256` digests, shown once at creation.
+- **Constant-Time Comparison (`hmac.compare_digest`):** Prevents timing side-channel attacks when comparing secrets.
+- **Security Response Headers:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and `Cache-Control: no-store` harden every gateway response.
+
+### Files Created / Modified
+- `.env.example`, `src/gateshield/core/config.py`
+- `src/gateshield/services/auth.py`, `src/gateshield/middleware/security_headers.py`
+- `src/gateshield/api/admin.py`, `src/gateshield/api/proxy.py`, `src/gateshield/main.py`
+- `tests/test_auth.py` (and updated Day 3–5 proxy test helpers with `auth_required=False`)
+- `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`

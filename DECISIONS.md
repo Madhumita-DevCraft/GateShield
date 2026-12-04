@@ -74,3 +74,13 @@ This document records key architectural and engineering decisions for GateShield
   - `fail_open` (default): Allow requests with `X-RateLimit-Status: degraded-fail-open` — prioritizes **availability** for end users.
   - `fail_closed`: Reject requests with `503 Service Unavailable` and `X-RateLimit-Status: degraded-fail-closed` — prioritizes **upstream protection & security** against unthrottled bursts.
 - **Trade-offs:** `fail_open` keeps the API online during Redis maintenance but exposes upstreams to temporary unthrottled traffic; `fail_closed` protects upstreams at the cost of gateway downtime while Redis is unreachable.
+
+---
+
+## ADR-009: HMAC-SHA256 Hashed API Keys and One-Time Plaintext Reveal
+
+- **Date:** 2026-12-05 (Day 6)
+- **Status:** Accepted
+- **Context:** Storing plaintext API keys allows anyone with database or memory-dump access to impersonate clients. Using slow password hashes like bcrypt on every API gateway request adds 50–100ms of latency per request.
+- **Decision:** Generate high-entropy keys (`gs_live_` + `secrets.token_urlsafe(32)`), store only `HMAC-SHA256(API_KEY_HASH_SECRET, raw_key)`, reveal the plaintext key **once** on creation, and verify with `hmac.compare_digest`.
+- **Trade-offs:** Because the key itself has 256 bits of CSPRNG entropy, fast HMAC-SHA256 resists brute-force and rainbow-table attacks without adding per-request bcrypt latency, while requiring `API_KEY_HASH_SECRET` to be rotated carefully.

@@ -43,3 +43,12 @@
   - Implemented explicit `RedisError` detection, controlled retries, `X-RateLimit-Status` degraded headers, and visible `ERROR` logging.
   - Implemented `RateLimitPolicyStore` (`services/rate_limit_store.py`) for persistent route rate-limit rules.
   - Verified 26/26 Pytest tests and Ruff pass.
+
+## Day 6 — Authentication and API Security
+- **Branch:** `feature/authentication`
+- **Status:** Completed
+- **Summary:**
+  - Implemented `ApiKeyService` (`services/auth.py`) with `secrets.token_urlsafe` generation, `HMAC-SHA256` hashing, `hmac.compare_digest` verification, and revocation.
+  - Added protected `/admin/clients` endpoints (`api/admin.py`) guarded by `X-Admin-Key`.
+  - Added `SecurityHeadersMiddleware` (`middleware/security_headers.py`) and enforced API-key auth on `/proxy/*` (`auth_required=True` by default).
+  - Verified 31/31 Pytest tests and Ruff pass.
