@@ -195,6 +195,7 @@ def create_app(
     )
     application.state.auth_service = ApiKeyService(
         hash_secret=active_settings.api_key_hash_secret,
+        session_factory=session_factory,
     )
 
     if active_settings.security_headers_enabled:
