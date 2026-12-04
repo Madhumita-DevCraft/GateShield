@@ -187,3 +187,19 @@
 - `src/gateshield/api/system.py`, `src/gateshield/main.py`
 - `tests/test_database.py`
 - `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
+
+---
+
+## Day 10 — Audit Logging and Analytics (2026-12-05)
+
+### What I Learned
+- **`try ... finally` Instrumentation:** Placing `AuditService.record_request()` in a `finally` block inside `_handle_proxy_request` guarantees that rejected requests (`401`, `429`, `503`, `502`, `504`) are audited alongside `200` responses, with accurate end-to-end `latency_ms`.
+- **Fail-Safe Observability:** Logging must never take down the critical request path. Catching database errors, logging `audit.db_write_failed` visibly at `ERROR` level, and returning the upstream/gateway response preserves availability.
+- **Data Hygiene in Audit Trails:** Audit tables should record operational metadata (`request_id`, `client_id`, `status_code`, `latency_ms`, resilience decisions) and strictly exclude `Authorization`, `X-API-Key`, `Cookie`, and request bodies.
+- **SQL Aggregation:** Computing `COUNT`, `AVG`, `MAX`, and `GROUP BY` directly in SQL (`get_analytics_summary`) avoids loading thousands of rows into Python memory.
+
+### Files Created / Modified
+- `src/gateshield/services/audit.py`
+- `src/gateshield/services/proxy.py`, `src/gateshield/api/proxy.py`, `src/gateshield/api/admin.py`, `src/gateshield/main.py`
+- `tests/test_audit_logging.py`
+- `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`

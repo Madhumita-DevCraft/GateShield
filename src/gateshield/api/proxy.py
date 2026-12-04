@@ -1,5 +1,6 @@
 """Reverse proxy endpoints forwarding `/proxy/*` with distributed rate limiting."""
 
+import time
 from typing import Annotated
 
 import httpx
@@ -8,6 +9,7 @@ from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
 
 from gateshield.core.config import Settings, get_settings
+from gateshield.services.audit import AuditService
 from gateshield.services.auth import ApiKeyService
 from gateshield.services.circuit_breaker import CircuitBreaker
 from gateshield.services.load_balancer import RoundRobinLoadBalancer
@@ -132,54 +134,99 @@ async def _handle_proxy_request(
     proxy: ReverseProxyService,
     settings: Settings,
 ) -> Response:
-    client_id = _authenticate_request(request, settings)
-    rate_headers: dict[str, str] = {}
-    redis_client: Redis | None = getattr(request.app.state, "redis_client", None)
-    policy_store: RateLimitPolicyStore | None = getattr(
-        request.app.state,
-        "rate_limit_store",
-        None,
+    start_time = time.perf_counter()
+    request_id = getattr(request.state, "request_id", None) or "unknown"
+    client_id: str | None = None
+    status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+    rate_limit_decision = "skipped"
+    circuit_breaker: CircuitBreaker | None = getattr(request.app.state, "circuit_breaker", None)
+    circuit_breaker_state = (
+        circuit_breaker.state.value if circuit_breaker is not None else "DISABLED"
     )
 
-    if settings.rate_limit_enabled and redis_client is not None:
-        limiter = _build_rate_limiter(redis_client, settings, policy_store=policy_store)
-        result = await limiter.check(
-            client_id=client_id,
-            route=request.url.path,
+    try:
+        client_id = _authenticate_request(request, settings)
+        rate_headers: dict[str, str] = {}
+        redis_client: Redis | None = getattr(request.app.state, "redis_client", None)
+        policy_store: RateLimitPolicyStore | None = getattr(
+            request.app.state,
+            "rate_limit_store",
+            None,
         )
-        rate_headers = result.to_headers()
-        if not result.allowed:
-            request_id = getattr(request.state, "request_id", None)
-            if result.degraded:
+
+        if settings.rate_limit_enabled and redis_client is not None:
+            limiter = _build_rate_limiter(redis_client, settings, policy_store=policy_store)
+            result = await limiter.check(
+                client_id=client_id,
+                route=request.url.path,
+            )
+            rate_headers = result.to_headers()
+            if result.allowed:
+                rate_limit_decision = "degraded_allow" if result.degraded else "allowed"
+            else:
+                rate_limit_decision = "degraded_deny" if result.degraded else "denied"
+                if result.degraded:
+                    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+                    return JSONResponse(
+                        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                        headers=rate_headers,
+                        content={
+                            "error": {
+                                "code": "rate_limiter_unavailable",
+                                "message": (
+                                    "Rate limiter unavailable; rejected by fail-closed policy."
+                                ),
+                                "status_code": status.HTTP_503_SERVICE_UNAVAILABLE,
+                                "request_id": request_id,
+                            }
+                        },
+                    )
+                status_code = status.HTTP_429_TOO_MANY_REQUESTS
                 return JSONResponse(
-                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                     headers=rate_headers,
                     content={
                         "error": {
-                            "code": "rate_limiter_unavailable",
-                            "message": "Rate limiter unavailable; rejected by fail-closed policy.",
-                            "status_code": status.HTTP_503_SERVICE_UNAVAILABLE,
+                            "code": "rate_limit_exceeded",
+                            "message": "Rate limit exceeded. Try again later.",
+                            "status_code": status.HTTP_429_TOO_MANY_REQUESTS,
                             "request_id": request_id,
                         }
                     },
                 )
-            return JSONResponse(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                headers=rate_headers,
-                content={
-                    "error": {
-                        "code": "rate_limit_exceeded",
-                        "message": "Rate limit exceeded. Try again later.",
-                        "status_code": status.HTTP_429_TOO_MANY_REQUESTS,
-                        "request_id": request_id,
-                    }
-                },
-            )
+        else:
+            rate_limit_decision = "disabled"
 
-    upstream_response = await proxy.forward(request, upstream_path)
-    for key, value in rate_headers.items():
-        upstream_response.headers[key] = value
-    return upstream_response
+        upstream_response = await proxy.forward(request, upstream_path)
+        status_code = upstream_response.status_code
+        circuit_breaker_state = (
+            circuit_breaker.state.value if circuit_breaker is not None else "DISABLED"
+        )
+        for key, value in rate_headers.items():
+            upstream_response.headers[key] = value
+        return upstream_response
+    except HTTPException as exc:
+        status_code = exc.status_code
+        circuit_breaker_state = (
+            circuit_breaker.state.value if circuit_breaker is not None else "DISABLED"
+        )
+        raise
+    finally:
+        audit_service: AuditService | None = getattr(request.app.state, "audit_service", None)
+        if audit_service is not None:
+            latency_ms = round((time.perf_counter() - start_time) * 1000.0, 3)
+            upstream_service: str | None = getattr(request.state, "upstream_service", None)
+            await audit_service.record_request(
+                request_id=request_id,
+                client_id=client_id,
+                method=request.method,
+                path=request.url.path,
+                upstream_service=upstream_service,
+                status_code=status_code,
+                latency_ms=latency_ms,
+                rate_limit_decision=rate_limit_decision,
+                circuit_breaker_state=circuit_breaker_state,
+            )
 
 
 @router.api_route("/proxy", methods=PROXY_METHODS)

@@ -18,6 +18,7 @@ from gateshield.core.logging import configure_logging
 from gateshield.db.session import create_async_engine_and_session
 from gateshield.middleware.request_id import RequestIDMiddleware
 from gateshield.middleware.security_headers import SecurityHeadersMiddleware
+from gateshield.services.audit import AuditService
 from gateshield.services.auth import ApiKeyService
 from gateshield.services.circuit_breaker import CircuitBreaker
 from gateshield.services.load_balancer import RoundRobinLoadBalancer
@@ -145,6 +146,7 @@ def create_app(
 
     application.state.db_engine = engine
     application.state.db_session_factory = session_factory
+    application.state.audit_service = AuditService(session_factory)
     application.state.load_balancer = load_balancer
     application.state.circuit_breaker = (
         CircuitBreaker(

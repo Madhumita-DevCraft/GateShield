@@ -79,3 +79,12 @@
   - Implemented `ApiClient`, `GatewayConfig`, and `RequestAuditLog` ORM models (`db/models.py`) and async session/health helpers (`db/session.py`).
   - Configured Alembic async migrations (`0001_initial_schema`) and wired DB status into `/health/ready`.
   - Verified 41/41 Pytest tests (including Alembic upgrade/downgrade and engine restart persistence) and Ruff pass.
+
+## Day 10 — Audit Logging and Analytics
+- **Branch:** `feature/audit-logging`
+- **Status:** Completed
+- **Summary:**
+  - Implemented `AuditService` (`services/audit.py`) for asynchronous `RequestAuditLog` persistence, filtered retrieval, SQL-aggregated analytics, and visible `ERROR` logging on DB failure without crashing responses.
+  - Integrated audit instrumentation into `_handle_proxy_request` (`api/proxy.py`), `ReverseProxyService` (`services/proxy.py`), and `create_app()` (`main.py`), recording `X-Request-ID`, `latency_ms`, `rate_limit_decision`, `circuit_breaker_state`, and `upstream_service` while excluding sensitive headers/bodies.
+  - Added protected `GET /admin/audit-logs` and `GET /admin/analytics/summary` endpoints (`api/admin.py`).
+  - Verified 45/45 Pytest tests and Ruff pass.

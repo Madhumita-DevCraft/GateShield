@@ -119,6 +119,7 @@ class ReverseProxyService:
                 await self.circuit_breaker.record_failure()
             raise
 
+        request.state.upstream_service = base_url
         target_url = self.build_target_url(base_url, upstream_path)
         forwarded_headers = filter_request_headers(request.headers, request_id=request_id)
         body = await request.body()
