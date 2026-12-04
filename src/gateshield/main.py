@@ -18,6 +18,7 @@ from gateshield.core.logging import configure_logging
 from gateshield.db.session import create_async_engine_and_session
 from gateshield.middleware.request_id import RequestIDMiddleware
 from gateshield.middleware.security_headers import SecurityHeadersMiddleware
+from gateshield.ml.recommendations import RecommendationService
 from gateshield.ml.service import IntelligenceService
 from gateshield.services.audit import AuditService
 from gateshield.services.auth import ApiKeyService
@@ -155,6 +156,14 @@ def create_app(
             window_seconds=active_settings.ai_window_seconds,
             contamination=active_settings.ai_contamination,
             model_path=active_settings.ai_model_path,
+        )
+        if active_settings.ai_enabled
+        else None
+    )
+    application.state.recommendation_service = (
+        RecommendationService(
+            session_factory,
+            policy_store=application.state.rate_limit_store,
         )
         if active_settings.ai_enabled
         else None

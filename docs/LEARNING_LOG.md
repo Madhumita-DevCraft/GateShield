@@ -266,3 +266,18 @@
 - `src/gateshield/ml/service.py`, `src/gateshield/api/admin.py`, `src/gateshield/main.py`
 - `tests/test_ml_intelligence_api.py`
 - `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
+
+---
+
+## Day 15 — Human-in-the-Loop Rate-Limit Recommendations (2026-12-05)
+
+### What I Learned
+- **Why Human-in-the-Loop Matters:** An anomaly detector cannot distinguish a DDoS burst from a legitimate viral flash sale. Generating `pending` recommendations with a clear `rationale` keeps engineers in control.
+- **State Machine Guardrails:** Enforcing `status == "pending"` before approving or rejecting (`409 Conflict` on repeat review) ensures every policy change has an unambiguous audit trail (`reviewed_by`, `reviewed_at`).
+- **Dual Persistence:** Approving a recommendation updates both `GatewayConfig` in SQL and `RateLimitPolicyStore` in memory/JSON so the tightened limit takes effect immediately and survives restarts.
+
+### Files Created / Modified
+- `src/gateshield/db/models.py`, `alembic/versions/0003_policy_recommendations.py`
+- `src/gateshield/ml/recommendations.py`, `src/gateshield/api/admin.py`, `src/gateshield/main.py`
+- `tests/test_recommendations.py`
+- `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
