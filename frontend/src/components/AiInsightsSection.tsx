@@ -269,7 +269,7 @@ export function AiInsightsSection() {
       {showTech && (
         <div className="rounded-lg bg-slate-950 p-3 font-mono text-xs text-slate-400">
           POST /demo/ai/train (limited to 3/min) and POST /demo/ai/detect (limited to 6/min) are
-          mounted only when DEMO_MODE=true. Training uses scikit-learn IsolationForest on aggregated
+          mounted only when DEMO_MODE=true. Training uses a pure-NumPy Isolation Forest on aggregated
           time-window features from request_audit_logs; recommendations are saved as pending and
           never auto-applied.
         </div>

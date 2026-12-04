@@ -22,7 +22,7 @@ const STACK_ITEMS = [
     why: "Collects request rates, error counts, p95 latency, and circuit-breaker state for visual monitoring.",
   },
   {
-    name: "scikit-learn (Isolation Forest)",
+    name: "NumPy + Joblib (Isolation Forest)",
     role: "Experimental AI Layer",
     why: "Looks for unusual traffic bursts in aggregated time windows and drafts advisory recommendations.",
   },
