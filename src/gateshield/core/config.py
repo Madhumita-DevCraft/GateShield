@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     circuit_breaker_failure_threshold: int = Field(default=5, ge=1, le=100)
     circuit_breaker_recovery_timeout_seconds: float = Field(default=30.0, gt=0.0, le=600.0)
 
+    # Database settings (PostgreSQL in production/Docker, async SQLite in local/test)
+    database_url: str = "sqlite+aiosqlite:///./gateshield.db"
+    database_echo: bool = False
+
     # Redis & rate limiting settings
     redis_url: str = "redis://127.0.0.1:6379/0"
     rate_limit_enabled: bool = True

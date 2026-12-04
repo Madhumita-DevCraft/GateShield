@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager, suppress
 import httpx
 from fastapi import FastAPI
 from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from gateshield.api.admin import router as admin_router
 from gateshield.api.proxy import router as proxy_router
@@ -14,6 +15,7 @@ from gateshield.api.system import router as system_router
 from gateshield.core.config import Settings, get_settings
 from gateshield.core.exceptions import register_exception_handlers
 from gateshield.core.logging import configure_logging
+from gateshield.db.session import create_async_engine_and_session
 from gateshield.middleware.request_id import RequestIDMiddleware
 from gateshield.middleware.security_headers import SecurityHeadersMiddleware
 from gateshield.services.auth import ApiKeyService
@@ -39,6 +41,7 @@ def create_app(
     settings: Settings | None = None,
     http_client: httpx.AsyncClient | None = None,
     redis_client: Redis | None = None,
+    db_engine: AsyncEngine | None = None,
 ) -> FastAPI:
     """Build and configure the GateShield FastAPI application."""
     active_settings = settings or get_settings()
@@ -49,6 +52,22 @@ def create_app(
         health_check_path=active_settings.health_check_path,
         health_check_timeout_seconds=active_settings.health_check_timeout_seconds,
     )
+
+    owns_db = db_engine is None
+    if db_engine is None:
+        engine, session_factory = create_async_engine_and_session(
+            active_settings.database_url,
+            echo=active_settings.database_echo,
+        )
+    else:
+        from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+        engine = db_engine
+        session_factory = async_sessionmaker(
+            bind=engine,
+            class_=AsyncSession,
+            expire_on_commit=False,
+        )
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
@@ -66,6 +85,8 @@ def create_app(
 
         application.state.http_client = client
         application.state.redis_client = r_client
+        application.state.db_engine = engine
+        application.state.db_session_factory = session_factory
 
         health_task: asyncio.Task[None] | None = None
         if active_settings.health_check_enabled and active_settings.app_env != "test":
@@ -87,6 +108,8 @@ def create_app(
                 await client.aclose()
             if owns_redis:
                 await r_client.aclose()
+            if owns_db:
+                await engine.dispose()
 
     application = FastAPI(
         title=active_settings.app_name,
@@ -120,6 +143,8 @@ def create_app(
         config_path=active_settings.rate_limit_config_path,
     )
 
+    application.state.db_engine = engine
+    application.state.db_session_factory = session_factory
     application.state.load_balancer = load_balancer
     application.state.circuit_breaker = (
         CircuitBreaker(
