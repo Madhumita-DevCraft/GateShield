@@ -134,3 +134,19 @@
 - `src/gateshield/api/admin.py`, `src/gateshield/api/proxy.py`, `src/gateshield/main.py`
 - `tests/test_auth.py` (and updated Day 3–5 proxy test helpers with `auth_required=False`)
 - `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
+
+---
+
+## Day 7 — Load Balancing (2026-12-05)
+
+### What I Learned
+- **Round-Robin Load Balancing:** Cycles evenly across healthy upstream instances (`index = (index + 1) % len(healthy)`), protected by `asyncio.Lock` for concurrency safety.
+- **Active vs. Passive Health Checks:** Active checks periodically probe `/health` in the background; passive checks immediately exclude an instance when a real proxied request hits `ConnectError` or `TimeoutException`.
+- **Controlled Error When All Upstreams Are Down:** Returns `503 Service Unavailable` (`No healthy upstream instances available.`) instead of crashing or hanging.
+
+### Files Created / Modified
+- `.env.example`, `src/gateshield/core/config.py`
+- `src/gateshield/services/load_balancer.py`, `src/gateshield/services/proxy.py`
+- `src/gateshield/api/proxy.py`, `src/gateshield/api/admin.py`, `src/gateshield/main.py`
+- `tests/test_load_balancer.py`
+- `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`

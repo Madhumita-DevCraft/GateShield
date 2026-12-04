@@ -4,7 +4,7 @@
 
 GateShield is a centralized API gateway built with Python and FastAPI, featuring distributed rate limiting (Redis), persistent audit logging (PostgreSQL), resilience patterns (load balancing and circuit breakers), observability (Prometheus and Grafana), and an isolated AI/ML traffic intelligence layer (Isolation Forest anomaly detection, human-in-the-loop rate-limit recommendations, and a read-only monitoring assistant).
 
-> **Project Status:** Day 6 — Authentication & API Security (completed).
+> **Project Status:** Day 7 — Load Balancing & Upstream Health Checks (completed).
 
 ## Core Architectural Principle
 
