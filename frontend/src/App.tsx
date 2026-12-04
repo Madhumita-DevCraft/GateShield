@@ -16,7 +16,8 @@ import {
   fetchDemoStatus,
   sendGatewayRequest,
 } from "./api/gateway";
-import { GateScene2D } from "./components/GateScene2D";
+import { GateScene3D, type SceneParticle } from "./components/GateScene3D";
+import { JourneySection } from "./components/JourneySection";
 import type {
   DemoSession,
   DemoStatus,
@@ -40,7 +41,9 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [countdown, setCountdown] = useState<number>(0);
   const [showTech, setShowTech] = useState(false);
+  const [force2D, setForce2D] = useState(false);
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
+  const [particles, setParticles] = useState<SceneParticle[]>([]);
 
   const [counters, setCounters] = useState({
     allowed: 0,
@@ -90,6 +93,20 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [countdown]);
 
+  const spawnParticle = (outcome: OutcomeKind, server: string | null) => {
+    const targetServer =
+      server === "mock-upstream-1" || server === "mock-upstream-2" ? server : null;
+    setParticles((prev) => [
+      ...prev.slice(-23),
+      {
+        id: `${Date.now()}-${Math.random()}`,
+        outcome,
+        targetServer,
+        createdAt: Date.now(),
+      },
+    ]);
+  };
+
   const recordOutcome = (
     outcome: OutcomeKind,
     statusCode: number,
@@ -98,6 +115,7 @@ export default function App() {
     label: string,
     detail: string
   ) => {
+    spawnParticle(outcome, server);
     setCounters((prev) => ({ ...prev, [outcome]: prev[outcome] + 1 }));
     setLastOutcome(outcome);
     if (server) setLastServer(server);
@@ -208,6 +226,7 @@ export default function App() {
           setCounters((prev) => ({ ...prev, [r.outcome]: prev[r.outcome] + 1 }));
           if (r.upstreamInstance) setLastServer(r.upstreamInstance);
           setLastOutcome(r.outcome);
+          if (batch % 3 === 0) spawnParticle(r.outcome, r.upstreamInstance);
         }
       }
       setTimeline((prev) => [
@@ -277,6 +296,7 @@ export default function App() {
   const handleResetView = () => {
     setCounters({ allowed: 0, fake_id: 0, rate_limited: 0, unavailable: 0 });
     setTimeline([]);
+    setParticles([]);
     setLastOutcome(null);
     setLastServer(null);
     setExplanation(INITIAL_EXPLANATION);
@@ -333,6 +353,13 @@ export default function App() {
                 ID Card: {session.key_prefix}...
               </span>
             )}
+
+            <button
+              onClick={() => setForce2D((v) => !v)}
+              className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-slate-200 hover:bg-slate-800"
+            >
+              View: {force2D ? "2D" : "3D"}
+            </button>
           </div>
         </div>
       </header>
@@ -349,13 +376,15 @@ export default function App() {
         )}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Left: 2D Scene + Counters */}
+          {/* Left: 3D/2D Scene + Counters */}
           <div className="space-y-4 lg:col-span-7">
-            <GateScene2D
+            <GateScene3D
               circuitBreaker={status?.circuit_breaker ?? null}
               upstreams={status?.upstreams ?? []}
+              particles={particles}
               lastOutcome={lastOutcome}
               lastServer={lastServer}
+              force2D={force2D}
             />
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -537,6 +566,9 @@ export default function App() {
             ))}
           </div>
         </div>
+
+        {/* Section 2: Animated Journey of a Request */}
+        <JourneySection />
       </main>
     </div>
   );
