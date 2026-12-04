@@ -29,6 +29,7 @@ dev = [
     "ruff==0.8.4",
     "fakeredis[lua]==2.26.2",
     "locust==2.32.4",
+    "bandit==1.8.0",
 ]
 
 [tool.setuptools.packages.find]

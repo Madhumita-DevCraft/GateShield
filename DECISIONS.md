@@ -194,3 +194,13 @@ This document records key architectural and engineering decisions for GateShield
 - **Context:** We need both realistic multi-user HTTP load testing against live deployments (Docker Compose / Uvicorn) and fast, deterministic concurrency regression tests in CI without requiring a live server or external Redis/Postgres processes.
 - **Decision:** Provide `load_tests/locustfile.py` (`locust` in `dev` extras) for live multi-user benchmarks (treating expected `429` rate-limit responses as successes), paired with an in-process 100-request `asyncio.gather` benchmark in `tests/test_load_benchmark.py` verifying rate-limit accuracy (`60` allowed / `40` denied) and Prometheus counter consistency (`100` recorded).
 - **Trade-offs:** In-process SQLite serializes concurrent audit writes (`~2.4s` for 100 simultaneous writes), whereas PostgreSQL in Docker Compose handles concurrent row-level inserts with much lower tail latency.
+
+---
+
+## ADR-021: Automated CI Quality & Security Gates (Ruff + Bandit + Pytest + Compose)
+
+- **Date:** 2026-12-05 (Day 18)
+- **Status:** Accepted
+- **Context:** Manual linting, security checks, and test runs are easily skipped before PR merges.
+- **Decision:** Enforce `ruff check .`, `bandit -r src`, `pytest`, and `docker compose config --quiet` on every push and pull request targeting `main` via `.github/workflows/ci.yml`. Resolve Bandit findings directly in code (e.g., defaulting `Settings.host` to `127.0.0.1` instead of `0.0.0.0` and replacing `assert` statements with explicit `RuntimeError`/fallbacks) rather than suppressing rules with `#nosec`.
+- **Trade-offs:** Local development binds `127.0.0.1` by default, while containers explicitly pass `--host 0.0.0.0` in `Dockerfile` / `docker-compose.yml`.
