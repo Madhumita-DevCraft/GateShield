@@ -41,6 +41,12 @@ class Settings(BaseSettings):
     rate_limit_retry_delay_seconds: float = Field(default=0.05, ge=0.0, le=2.0)
     rate_limit_config_path: str | None = None
 
+    # Authentication & security settings
+    auth_required: bool = True
+    api_key_hash_secret: str = "dev-only-change-in-production"
+    admin_api_key: str = ""
+    security_headers_enabled: bool = True
+
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:

@@ -33,8 +33,11 @@ flowchart TD
 | `core/logging.py` | Single-line structured JSON log formatter | Implemented (Day 2) |
 | `core/exceptions.py` | Centralized JSON error handlers (HTTP, 422, 500) | Implemented (Day 2) |
 | `middleware/request_id.py` | `X-Request-ID` propagation and access timing logs | Implemented (Day 2) |
+| `middleware/security_headers.py` | Defensive HTTP security headers on all responses | Implemented (Day 6) |
 | `api/system.py` | `/health`, `/health/ready`, and `/version` endpoints | Implemented (Day 2, 4) |
-| `api/proxy.py` | `/proxy/*` catch-all reverse proxy routes with rate limiting | Implemented (Day 3–4) |
+| `api/admin.py` | Protected `/admin/clients` API-key management endpoints | Implemented (Day 6) |
+| `api/proxy.py` | `/proxy/*` catch-all reverse proxy routes with auth & rate limiting | Implemented (Day 3–6) |
+| `services/auth.py` | CSPRNG API-key generation, HMAC-SHA256 hashing, verification, revocation | Implemented (Day 6) |
 | `services/proxy.py` | Async HTTPX reverse proxy, header filtering, timeout/error handling | Implemented (Day 3) |
 | `services/redis_client.py` | Async Redis client lifecycle and readiness ping | Implemented (Day 4) |
 | `services/rate_limiter.py` | Atomic Redis Lua sliding-window rate limiter (`ZSET`), retries & fail policies | Implemented (Day 4–5) |

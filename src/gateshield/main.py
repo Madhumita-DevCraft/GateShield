@@ -7,12 +7,15 @@ import httpx
 from fastapi import FastAPI
 from redis.asyncio import Redis
 
+from gateshield.api.admin import router as admin_router
 from gateshield.api.proxy import router as proxy_router
 from gateshield.api.system import router as system_router
 from gateshield.core.config import Settings, get_settings
 from gateshield.core.exceptions import register_exception_handlers
 from gateshield.core.logging import configure_logging
 from gateshield.middleware.request_id import RequestIDMiddleware
+from gateshield.middleware.security_headers import SecurityHeadersMiddleware
+from gateshield.services.auth import ApiKeyService
 from gateshield.services.rate_limit_store import RateLimitPolicyStore
 from gateshield.services.rate_limiter import RateLimitRule
 from gateshield.services.redis_client import create_redis_client
@@ -83,9 +86,16 @@ def create_app(
         config_path=active_settings.rate_limit_config_path,
     )
 
+    application.state.auth_service = ApiKeyService(
+        hash_secret=active_settings.api_key_hash_secret,
+    )
+
+    if active_settings.security_headers_enabled:
+        application.add_middleware(SecurityHeadersMiddleware)
     application.add_middleware(RequestIDMiddleware)
     register_exception_handlers(application)
     application.include_router(system_router)
+    application.include_router(admin_router)
     application.include_router(proxy_router)
 
     return application

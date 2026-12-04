@@ -3,11 +3,12 @@
 from typing import Annotated
 
 import httpx
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
 
 from gateshield.core.config import Settings, get_settings
+from gateshield.services.auth import ApiKeyService
 from gateshield.services.proxy import ReverseProxyService
 from gateshield.services.rate_limit_store import RateLimitPolicyStore
 from gateshield.services.rate_limiter import RateLimitRule, SlidingWindowRateLimiter
@@ -17,14 +18,43 @@ router = APIRouter(tags=["proxy"])
 PROXY_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"]
 
 
-def _extract_client_id(request: Request) -> str:
-    """Identify the caller from headers or fallback to client IP."""
-    header_id = request.headers.get("X-Client-ID") or request.headers.get("X-API-Key")
-    if header_id:
-        return header_id.strip()
-    if request.client and request.client.host:
-        return request.client.host
-    return "anonymous"
+def _extract_raw_api_key(request: Request) -> str | None:
+    """Extract API key from X-API-Key or Authorization Bearer header."""
+    api_key = request.headers.get("X-API-Key")
+    if api_key:
+        return api_key.strip()
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.lower().startswith("bearer "):
+        return auth_header[7:].strip()
+    return None
+
+
+def _authenticate_request(request: Request, settings: Settings) -> str:
+    """Authenticate caller when auth_required=True and return client_id."""
+    if not settings.auth_required:
+        header_id = request.headers.get("X-Client-ID") or request.headers.get("X-API-Key")
+        if header_id:
+            return header_id.strip()
+        if request.client and request.client.host:
+            return request.client.host
+        return "anonymous"
+
+    auth_service: ApiKeyService | None = getattr(request.app.state, "auth_service", None)
+    raw_key = _extract_raw_api_key(request)
+    if auth_service is None or not raw_key:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or missing API key.",
+        )
+
+    record = auth_service.verify_key(raw_key)
+    if record is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or missing API key.",
+        )
+    request.state.client_id = record.client_id
+    return record.client_id
 
 
 def _build_rate_limiter(
@@ -88,6 +118,7 @@ async def _handle_proxy_request(
     proxy: ReverseProxyService,
     settings: Settings,
 ) -> Response:
+    client_id = _authenticate_request(request, settings)
     rate_headers: dict[str, str] = {}
     redis_client: Redis | None = getattr(request.app.state, "redis_client", None)
     policy_store: RateLimitPolicyStore | None = getattr(
@@ -99,7 +130,7 @@ async def _handle_proxy_request(
     if settings.rate_limit_enabled and redis_client is not None:
         limiter = _build_rate_limiter(redis_client, settings, policy_store=policy_store)
         result = await limiter.check(
-            client_id=_extract_client_id(request),
+            client_id=client_id,
             route=request.url.path,
         )
         rate_headers = result.to_headers()
