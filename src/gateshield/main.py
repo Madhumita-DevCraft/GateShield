@@ -13,6 +13,8 @@ from gateshield.core.config import Settings, get_settings
 from gateshield.core.exceptions import register_exception_handlers
 from gateshield.core.logging import configure_logging
 from gateshield.middleware.request_id import RequestIDMiddleware
+from gateshield.services.rate_limit_store import RateLimitPolicyStore
+from gateshield.services.rate_limiter import RateLimitRule
 from gateshield.services.redis_client import create_redis_client
 
 
@@ -63,6 +65,23 @@ def create_app(
         application.state.http_client = http_client
     if redis_client is not None:
         application.state.redis_client = redis_client
+
+    default_rule = RateLimitRule(
+        max_requests=active_settings.rate_limit_default_requests,
+        window_seconds=active_settings.rate_limit_default_window_seconds,
+    )
+    route_rules = {
+        route: RateLimitRule(
+            max_requests=cfg["max_requests"],
+            window_seconds=cfg["window_seconds"],
+        )
+        for route, cfg in active_settings.rate_limit_routes.items()
+    }
+    application.state.rate_limit_store = RateLimitPolicyStore(
+        default_rule=default_rule,
+        route_rules=route_rules,
+        config_path=active_settings.rate_limit_config_path,
+    )
 
     application.add_middleware(RequestIDMiddleware)
     register_exception_handlers(application)

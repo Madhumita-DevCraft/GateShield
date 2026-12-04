@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     rate_limit_default_requests: int = Field(default=60, ge=1)
     rate_limit_default_window_seconds: int = Field(default=60, ge=1)
     rate_limit_routes: dict[str, dict[str, int]] = Field(default_factory=dict)
+    rate_limit_fail_policy: Literal["fail_open", "fail_closed"] = "fail_open"
+    rate_limit_redis_retries: int = Field(default=1, ge=0, le=3)
+    rate_limit_retry_delay_seconds: float = Field(default=0.05, ge=0.0, le=2.0)
+    rate_limit_config_path: str | None = None
 
 
 @lru_cache(maxsize=1)

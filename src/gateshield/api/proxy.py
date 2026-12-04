@@ -9,6 +9,7 @@ from redis.asyncio import Redis
 
 from gateshield.core.config import Settings, get_settings
 from gateshield.services.proxy import ReverseProxyService
+from gateshield.services.rate_limit_store import RateLimitPolicyStore
 from gateshield.services.rate_limiter import RateLimitRule, SlidingWindowRateLimiter
 
 router = APIRouter(tags=["proxy"])
@@ -29,22 +30,30 @@ def _extract_client_id(request: Request) -> str:
 def _build_rate_limiter(
     redis_client: Redis,
     settings: Settings,
+    policy_store: RateLimitPolicyStore | None = None,
 ) -> SlidingWindowRateLimiter:
-    default_rule = RateLimitRule(
-        max_requests=settings.rate_limit_default_requests,
-        window_seconds=settings.rate_limit_default_window_seconds,
-    )
-    route_rules = {
-        route: RateLimitRule(
-            max_requests=cfg["max_requests"],
-            window_seconds=cfg["window_seconds"],
+    if policy_store is not None:
+        default_rule = policy_store.get_default_rule()
+        route_rules = policy_store.get_route_rules()
+    else:
+        default_rule = RateLimitRule(
+            max_requests=settings.rate_limit_default_requests,
+            window_seconds=settings.rate_limit_default_window_seconds,
         )
-        for route, cfg in settings.rate_limit_routes.items()
-    }
+        route_rules = {
+            route: RateLimitRule(
+                max_requests=cfg["max_requests"],
+                window_seconds=cfg["window_seconds"],
+            )
+            for route, cfg in settings.rate_limit_routes.items()
+        }
     return SlidingWindowRateLimiter(
         redis_client=redis_client,
         default_rule=default_rule,
         route_rules=route_rules,
+        fail_policy=settings.rate_limit_fail_policy,
+        max_retries=settings.rate_limit_redis_retries,
+        retry_delay_seconds=settings.rate_limit_retry_delay_seconds,
     )
 
 
@@ -81,9 +90,14 @@ async def _handle_proxy_request(
 ) -> Response:
     rate_headers: dict[str, str] = {}
     redis_client: Redis | None = getattr(request.app.state, "redis_client", None)
+    policy_store: RateLimitPolicyStore | None = getattr(
+        request.app.state,
+        "rate_limit_store",
+        None,
+    )
 
     if settings.rate_limit_enabled and redis_client is not None:
-        limiter = _build_rate_limiter(redis_client, settings)
+        limiter = _build_rate_limiter(redis_client, settings, policy_store=policy_store)
         result = await limiter.check(
             client_id=_extract_client_id(request),
             route=request.url.path,
@@ -91,6 +105,19 @@ async def _handle_proxy_request(
         rate_headers = result.to_headers()
         if not result.allowed:
             request_id = getattr(request.state, "request_id", None)
+            if result.degraded:
+                return JSONResponse(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    headers=rate_headers,
+                    content={
+                        "error": {
+                            "code": "rate_limiter_unavailable",
+                            "message": "Rate limiter unavailable; rejected by fail-closed policy.",
+                            "status_code": status.HTTP_503_SERVICE_UNAVAILABLE,
+                            "request_id": request_id,
+                        }
+                    },
+                )
             return JSONResponse(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 headers=rate_headers,
