@@ -101,7 +101,7 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/admin/ai/assistant/que
 
 ## Measured Load Test Results (Locust)
 
-Recorded against the 6-container Docker Compose stack on `Windows 11` (`AMD Ryzen 3 7320U`, `7.2 GB RAM`) with `20` concurrent users over `20s`, `5` API keys, and the default `60 req/60s` rate limit per client (see [load_tests/RESULTS.md](load_tests/RESULTS.md)):
+Recorded against the 7-container Docker Compose stack on `Windows 11` (`AMD Ryzen 3 7320U`, `7.2 GB RAM`) with `20` concurrent users over `20s`, `5` API keys, and the default `60 req/60s` rate limit per client (see [load_tests/RESULTS.md](load_tests/RESULTS.md)):
 
 - **Total Requests:** `1,052` (`64.12 req/s`), `0` server/unexpected failures (`0.00%`)
 - **Response Breakdown:** Of `1,052` total requests, **`683` were `429` rate-limit responses**, **`300` were proxied `200 OK` responses** (`5 × 60`), and **`69` were `200 OK` `/health` checks**.

@@ -223,4 +223,4 @@ This document records key architectural and engineering decisions for GateShield
 - **Status:** Accepted
 - **Context:** Running `locust` directly on the Windows host failed due to Windows Application Control blocking `gevent`'s `_gevent_clocal` `.pyd` binary, and testing with the default `60 req/60s` rate limit produces a mix of `200` and `429` responses.
 - **Decision:** Run `locust==2.32.4` inside a `python:3.12-slim` container on the `gateshield_default` Docker network, report `429` counts separately from server failures, and explicitly document in `README.md` and `load_tests/RESULTS.md` that aggregated latency mixes `/health`, proxied `200`, and `429` responses without claiming maximum throughput.
-- **Trade-offs:** Adds a Docker container hop on the same host bridge network, but provides reproducible Linux execution against the real 6-container stack.
+- **Trade-offs:** Adds a Docker container hop on the same host bridge network, but provides reproducible Linux execution against the real 7-container stack.

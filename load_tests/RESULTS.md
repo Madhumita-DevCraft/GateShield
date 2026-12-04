@@ -5,7 +5,7 @@
 - **Host OS:** Microsoft Windows 11 Home Single Language
 - **CPU:** AMD Ryzen 3 7320U with Radeon Graphics
 - **RAM:** 7.2 GB
-- **Target Stack:** 6-container Docker Compose stack (`gateway`, `mock-upstream`, `mock-upstream-2`, `postgres:16-alpine`, `redis:7-alpine`, `prometheus:v2.55.1`, `grafana:11.3.0`)
+- **Target Stack:** 7-container Docker Compose stack (`gateway`, `mock-upstream`, `mock-upstream-2`, `postgres:16-alpine`, `redis:7-alpine`, `prometheus:v2.55.1`, `grafana:11.3.0`)
 - **Locust Runner:** `locust==2.32.4` inside `python:3.12-slim` on Docker network `gateshield_default` targeting `http://gateway:8000` (used because Windows Application Control on the host blocks `gevent`'s `_gevent_clocal` `.pyd`)
 - **Authentication & Rate Limit Configuration:**
   - `AUTH_REQUIRED=true` with **5** pre-created API keys (`GATESHIELD_API_KEYS`)
