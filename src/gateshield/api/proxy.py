@@ -10,7 +10,7 @@ from redis.asyncio import Redis
 
 from gateshield.core.config import Settings, get_settings
 from gateshield.services.audit import AuditService
-from gateshield.services.auth import ApiKeyService
+from gateshield.services.auth import ApiKeyService, AuthBackendUnavailableError
 from gateshield.services.circuit_breaker import CircuitBreaker
 from gateshield.services.load_balancer import RoundRobinLoadBalancer
 from gateshield.services.metrics import GatewayMetrics
@@ -34,7 +34,7 @@ def _extract_raw_api_key(request: Request) -> str | None:
     return None
 
 
-def _authenticate_request(request: Request, settings: Settings) -> str:
+async def _authenticate_request(request: Request, settings: Settings) -> str:
     """Authenticate caller when auth_required=True and return client_id."""
     if not settings.auth_required:
         header_id = request.headers.get("X-Client-ID") or request.headers.get("X-API-Key")
@@ -52,7 +52,14 @@ def _authenticate_request(request: Request, settings: Settings) -> str:
             detail="Invalid or missing API key.",
         )
 
-    record = auth_service.verify_key(raw_key)
+    try:
+        record = await auth_service.verify_key(raw_key)
+    except AuthBackendUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authentication service temporarily unavailable.",
+        ) from exc
+
     if record is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -146,7 +153,7 @@ async def _handle_proxy_request(
     )
 
     try:
-        client_id = _authenticate_request(request, settings)
+        client_id = await _authenticate_request(request, settings)
         rate_headers: dict[str, str] = {}
         redis_client: Redis | None = getattr(request.app.state, "redis_client", None)
         policy_store: RateLimitPolicyStore | None = getattr(

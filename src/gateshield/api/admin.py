@@ -14,7 +14,11 @@ from gateshield.ml.assistant import MonitoringAssistantService
 from gateshield.ml.recommendations import RecommendationService
 from gateshield.ml.service import IntelligenceService
 from gateshield.services.audit import AuditService
-from gateshield.services.auth import ApiClientRecord, ApiKeyService
+from gateshield.services.auth import (
+    ApiClientRecord,
+    ApiKeyService,
+    AuthBackendUnavailableError,
+)
 from gateshield.services.circuit_breaker import CircuitBreaker
 from gateshield.services.load_balancer import RoundRobinLoadBalancer
 
@@ -92,7 +96,13 @@ async def create_client(
     auth_service: AuthServiceDep,
 ) -> CreateClientResponse:
     """Create an API client and return its plaintext API key once."""
-    record, raw_key = auth_service.create_client(payload.name)
+    try:
+        record, raw_key = await auth_service.create_client(payload.name)
+    except AuthBackendUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
     return CreateClientResponse(
         client_id=record.client_id,
         name=record.name,
@@ -111,7 +121,14 @@ async def create_client(
 )
 async def list_clients(auth_service: AuthServiceDep) -> list[ClientSummary]:
     """List all registered API clients without exposing secrets."""
-    return [ClientSummary.from_record(rec) for rec in auth_service.list_clients()]
+    try:
+        records = await auth_service.list_clients()
+    except AuthBackendUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    return [ClientSummary.from_record(rec) for rec in records]
 
 
 @router.post(
@@ -124,7 +141,13 @@ async def revoke_client(
     auth_service: AuthServiceDep,
 ) -> ClientSummary:
     """Revoke an API client's key immediately."""
-    record = auth_service.revoke_client(client_id)
+    try:
+        record = await auth_service.revoke_client(client_id)
+    except AuthBackendUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
     if record is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
