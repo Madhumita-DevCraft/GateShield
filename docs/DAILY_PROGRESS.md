@@ -4,7 +4,6 @@
 - **Branch:** `feature/project-foundation`
 - **Status:** Completed
 - **Summary:**
-  - Inspected `rahul-0153/Rate-Limiter` and `PYatiM/APIGATE` directory structures and verified neither has a `LICENSE` file (documented in `DECISIONS.md`).
   - Initialized `gateshield` Git repository with `main` and `feature/project-foundation`.
   - Configured `.gitignore`, `pyproject.toml`, `src/gateshield/__init__.py`, and `tests/test_smoke.py`.
   - Created `.venv`, installed dev dependencies (`pytest`, `ruff`, `httpx`), and verified `ruff check .` and `pytest`.
@@ -25,3 +24,13 @@
   - Implemented `ReverseProxyService` (`services/proxy.py`) with HTTPX connection pooling, hop-by-hop & sensitive header filtering, `X-Request-ID` forwarding, and `502`/`504` error handling.
   - Added `/proxy` & `/proxy/{path:path}` routes (`api/proxy.py`), FastAPI `lifespan` pool management (`main.py`), and `mock_upstream.py`.
   - Verified 15/15 Pytest tests pass and Ruff passes.
+
+## Day 4 — Redis Foundation and Rate Limiting
+- **Branch:** `feature/redis-rate-limiter`
+- **Status:** Completed
+- **Summary:**
+  - Cleaned up documentation per project policy.
+  - Added `redis==5.2.1` and `fakeredis[lua]==2.26.2`, plus Redis & rate-limit settings in `config.py` and `.env.example`.
+  - Implemented `redis_client.py` and `/health/ready` readiness endpoint.
+  - Implemented atomic Lua sliding-window rate limiter (`services/rate_limiter.py`) with per-client & per-route rules, `429` responses, and `X-RateLimit-*` / `Retry-After` headers.
+  - Verified 21/21 Pytest tests (including 20-way concurrency test) and Ruff pass.

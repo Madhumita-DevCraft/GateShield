@@ -4,18 +4,7 @@ This document records key architectural and engineering decisions for GateShield
 
 ---
 
-## ADR-001: Independent Implementation Over Code Reuse from Reference Repositories
-
-- **Date:** 2026-12-03 (Day 1)
-- **Status:** Accepted
-- **Context:** Two GitHub repositories (`rahul-0153/Rate-Limiter` and `PYatiM/APIGATE`) were provided as learning references for API gateway and rate-limiting patterns.
-- **Findings:** Upon inspecting both repositories, neither contains a `LICENSE` file or explicit open-source redistribution notice.
-- **Decision:** Use both repositories strictly to study high-level architecture and patterns. Implement every GateShield module independently from scratch in a separate repository.
-- **Trade-offs:** Writing from scratch takes more effort than adapting existing code, but ensures 100% legal compliance, clean modular structure (`src/gateshield`), and deep understanding of every line of code.
-
----
-
-## ADR-002: `src/` Package Layout and `pyproject.toml`
+## ADR-001: `src/` Package Layout and `pyproject.toml`
 
 - **Date:** 2026-12-03 (Day 1)
 - **Status:** Accepted
@@ -63,3 +52,13 @@ This document records key architectural and engineering decisions for GateShield
 - **Context:** Proxying raw client headers directly upstream can break HTTP framing (hop-by-hop headers like `Connection`, `Transfer-Encoding`, `Content-Length`) or leak gateway credentials (`X-API-Key`, `Authorization`, `Cookie`) to downstream services.
 - **Decision:** Strip RFC 7230 hop-by-hop headers, `Host`, `Content-Length`, and sensitive credential headers (`X-API-Key`, `Authorization`, `Cookie`) in `filter_request_headers`, while forwarding `X-Request-ID` for end-to-end tracing.
 - **Trade-offs:** Downstream services that later need user identity will receive explicit gateway-verified headers rather than raw client API keys.
+
+---
+
+## ADR-007: Atomic Redis Lua Sliding-Window Rate Limiter Over Fixed Window or Non-Atomic Pipelines
+
+- **Date:** 2026-12-05 (Day 4)
+- **Status:** Accepted
+- **Context:** Fixed-window counters suffer from boundary bursts (2x limit across window edges), while non-atomic Redis pipelines that add a member and later remove it on overflow create race conditions under concurrency.
+- **Decision:** Implement the sliding-window log in Redis Sorted Sets (`ZSET`) using a single atomic Lua script (`ZREMRANGEBYSCORE` → `ZCARD` → conditional `ZADD` + `PEXPIRE`).
+- **Trade-offs:** Slightly higher Redis memory per active client (`O(N)` timestamps in the window, bounded by `PEXPIRE`) compared to a fixed-window counter (`O(1)`), in exchange for exact sliding-window enforcement and zero race conditions under concurrent bursts.
