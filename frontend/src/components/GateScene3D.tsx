@@ -76,7 +76,7 @@ function ShieldNode({ cbState }: { cbState: string }) {
         <torusGeometry args={[1.3, 0.04, 16, 48]} />
         <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.4} />
       </mesh>
-      <Html position={[0, -1.55, 0]} center>
+      <Html position={[0, -1.55, 0]} center zIndexRange={[10, 0]}>
         <div className="whitespace-nowrap rounded-md border border-slate-700 bg-slate-950/90 px-2.5 py-1 text-center text-xs shadow">
           <div className="font-semibold text-slate-100">GateShield</div>
           <div className="text-[10px] font-bold" style={{ color }}>
@@ -110,7 +110,7 @@ function ServerNode({
           metalness={0.3}
         />
       </mesh>
-      <Html position={[0, -0.95, 0]} center>
+      <Html position={[0, -0.95, 0]} center zIndexRange={[10, 0]}>
         <div className="whitespace-nowrap rounded-md border border-slate-700 bg-slate-950/90 px-2 py-0.5 text-center text-[11px]">
           <span className="font-semibold text-slate-100">{label}</span>{" "}
           <span style={{ color }}>({healthy ? "Healthy" : "Down"})</span>
@@ -148,7 +148,7 @@ function AnimatedParticle({ particle }: { particle: SceneParticle }) {
         <sphereGeometry args={[0.16, 16, 16]} />
         <meshStandardMaterial color={color} emissive={color} emissiveIntensity={1.2} />
       </mesh>
-      <Html position={[0, 0.35, 0]} center>
+      <Html position={[0, 0.35, 0]} center zIndexRange={[10, 0]}>
         <span
           className="whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-semibold text-slate-950"
           style={{ backgroundColor: color }}
@@ -231,7 +231,7 @@ export function GateScene3D({
                 roughness={0.3}
               />
             </mesh>
-            <Html position={[0, -1.05, 0]} center>
+            <Html position={[0, -1.05, 0]} center zIndexRange={[10, 0]}>
               <div className="whitespace-nowrap rounded-md border border-slate-700 bg-slate-950/90 px-2 py-0.5 text-xs font-semibold text-indigo-200">
                 Visitor
               </div>

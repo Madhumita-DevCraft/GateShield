@@ -23,6 +23,7 @@ import { ServersSection } from "./components/ServersSection";
 import { IdCardsSection } from "./components/IdCardsSection";
 import { ActivitySection } from "./components/ActivitySection";
 import { AiInsightsSection } from "./components/AiInsightsSection";
+import { GuidedTour } from "./components/GuidedTour";
 import { UnderTheHoodSection } from "./components/UnderTheHoodSection";
 import type {
   DemoSession,
@@ -48,6 +49,7 @@ export default function App() {
   const [countdown, setCountdown] = useState<number>(0);
   const [showTech, setShowTech] = useState(false);
   const [force2D, setForce2D] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
   const [particles, setParticles] = useState<SceneParticle[]>([]);
 
@@ -400,6 +402,13 @@ export default function App() {
             >
               View: {force2D ? "2D" : "3D"}
             </button>
+
+            <button
+              onClick={() => setTourOpen(true)}
+              className="rounded-full bg-cyan-500 px-3.5 py-1 font-semibold text-slate-950 hover:bg-cyan-400"
+            >
+              Guided Tour
+            </button>
           </div>
         </div>
         <nav className="border-t border-slate-800/60 bg-slate-950/60">
@@ -680,6 +689,8 @@ export default function App() {
         {/* Section 8: Under the Hood */}
         <UnderTheHoodSection />
       </main>
+
+      <GuidedTour open={tourOpen} onClose={() => setTourOpen(false)} />
     </div>
   );
 }
