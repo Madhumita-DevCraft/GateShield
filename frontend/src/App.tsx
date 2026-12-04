@@ -5,9 +5,11 @@ import {
   Check,
   Copy,
   KeyRound,
+  Palette,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Terminal,
   Zap,
 } from "lucide-react";
@@ -23,7 +25,13 @@ import { ServersSection } from "./components/ServersSection";
 import { IdCardsSection } from "./components/IdCardsSection";
 import { ActivitySection } from "./components/ActivitySection";
 import { AiInsightsSection } from "./components/AiInsightsSection";
+import { GateShieldLogo } from "./components/GateShieldLogo";
 import { GuidedTour } from "./components/GuidedTour";
+import {
+  THEME_OPTIONS,
+  ThemeBackground,
+  type ThemeId,
+} from "./components/ThemeBackground";
 import { UnderTheHoodSection } from "./components/UnderTheHoodSection";
 import type {
   DemoSession,
@@ -50,6 +58,20 @@ export default function App() {
   const [showTech, setShowTech] = useState(false);
   const [force2D, setForce2D] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [theme, setTheme] = useState<ThemeId>(() => {
+    try {
+      const saved = localStorage.getItem("gateshield_theme") as ThemeId | null;
+      return saved ?? "brand";
+    } catch {
+      return "brand";
+    }
+  });
+  const [bgMotion, setBgMotion] = useState<boolean>(() => {
+    if (typeof window !== "undefined" && window.matchMedia) {
+      return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+    return true;
+  });
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
   const [particles, setParticles] = useState<SceneParticle[]>([]);
 
@@ -355,18 +377,17 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#070b14] text-slate-100">
+    <div data-theme={theme} className="relative min-h-screen text-slate-100 transition-colors duration-300">
+      <ThemeBackground animate={bgMotion} />
       {/* Top Bar */}
       <header className="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-300 ring-1 ring-cyan-500/30">
-              <ShieldCheck className="h-6 w-6" />
-            </div>
+            <GateShieldLogo size={42} />
             <div>
               <h1 className="text-lg font-bold tracking-tight">GateShield Live Demo</h1>
               <p className="text-xs text-slate-400">
-                Interactive 3D API Gateway Walkthrough
+                Protect · Control · Scale — Interactive 3D Walkthrough
               </p>
             </div>
           </div>
@@ -401,6 +422,39 @@ export default function App() {
               className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-slate-200 hover:bg-slate-800"
             >
               View: {force2D ? "2D" : "3D"}
+            </button>
+
+            <label className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-200">
+              <Palette className="h-3.5 w-3.5 text-cyan-400" />
+              <select
+                aria-label="Theme Palette"
+                value={theme}
+                onChange={(e) => {
+                  const next = e.target.value as ThemeId;
+                  setTheme(next);
+                  try {
+                    localStorage.setItem("gateshield_theme", next);
+                  } catch {
+                    // ignore storage errors
+                  }
+                }}
+                className="bg-transparent text-xs font-medium focus:outline-none cursor-pointer"
+              >
+                {THEME_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id} className="bg-slate-950 text-slate-100">
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <button
+              onClick={() => setBgMotion((v) => !v)}
+              title="Toggle subtle animated background"
+              className="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-slate-200 hover:bg-slate-800"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-cyan-400" />
+              <span>BG: {bgMotion ? "Animated" : "Static"}</span>
             </button>
 
             <button

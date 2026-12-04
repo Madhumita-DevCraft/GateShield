@@ -10,20 +10,28 @@ export function WelcomeSection({ onTryLive }: WelcomeSectionProps) {
       id="welcome"
       className="rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900/90 via-slate-900/70 to-cyan-950/30 p-6 shadow-lg"
     >
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-3xl space-y-2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs font-medium text-cyan-300">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span>Section 1 · Welcome</span>
+      <div className="flex flex-wrap items-center justify-between gap-6">
+        <div className="flex flex-1 flex-wrap items-center gap-5 min-w-[260px]">
+          <img
+            src="/gateshield-logo.jpg"
+            alt="GateShield — Protect, Control, Scale"
+            className="h-28 w-28 shrink-0 rounded-2xl border border-cyan-500/30 object-cover shadow-lg shadow-cyan-500/15"
+          />
+          <div className="max-w-2xl space-y-2">
+            <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs font-medium text-cyan-300">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>Section 1 · Welcome · Protect · Control · Scale</span>
+            </div>
+            <h2 className="text-2xl font-bold tracking-tight text-white">
+              Think of GateShield as a Security Guard at the Front Door of Your Servers
+            </h2>
+            <p className="text-sm leading-relaxed text-slate-300">
+              Modern apps rely on backend servers to answer requests. Without a front door guard,
+              anyone can flood a server, guess passwords, or overwhelm a crashed service with even
+              more traffic. GateShield sits in front of your backend servers to check every visitor
+              first.
+            </p>
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-white">
-            Think of GateShield as a Security Guard at the Front Door of Your Servers
-          </h2>
-          <p className="text-sm leading-relaxed text-slate-300">
-            Modern apps rely on backend servers to answer requests. Without a front door guard,
-            anyone can flood a server, guess passwords, or overwhelm a crashed service with even more
-            traffic. GateShield sits in front of your backend servers to check every visitor first.
-          </p>
         </div>
 
         <button

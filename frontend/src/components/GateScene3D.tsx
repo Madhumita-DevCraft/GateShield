@@ -198,7 +198,7 @@ export function GateScene3D({
 
   return (
     <WebGLErrorBoundary fallback={fallback}>
-      <div className="relative h-[340px] w-full overflow-hidden rounded-2xl border border-slate-800 bg-[#070b14] shadow-xl">
+      <div className="gs-scene-dark relative h-[340px] w-full overflow-hidden rounded-2xl border border-slate-800 bg-[#070b14] shadow-xl">
         <div className="pointer-events-none absolute left-4 top-3 z-10 flex flex-wrap gap-2 text-[11px]">
           <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-300">
             ● Allowed
