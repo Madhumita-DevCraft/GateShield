@@ -34,3 +34,12 @@
   - Implemented `redis_client.py` and `/health/ready` readiness endpoint.
   - Implemented atomic Lua sliding-window rate limiter (`services/rate_limiter.py`) with per-client & per-route rules, `429` responses, and `X-RateLimit-*` / `Retry-After` headers.
   - Verified 21/21 Pytest tests (including 20-way concurrency test) and Ruff pass.
+
+## Day 5 — Rate-Limiter Reliability
+- **Branch:** `feature/rate-limiter-reliability`
+- **Status:** Completed
+- **Summary:**
+  - Added configurable `RATE_LIMIT_FAIL_POLICY` (`fail_open` / `fail_closed`), `RATE_LIMIT_REDIS_RETRIES`, `RATE_LIMIT_RETRY_DELAY_SECONDS`, and `RATE_LIMIT_CONFIG_PATH`.
+  - Implemented explicit `RedisError` detection, controlled retries, `X-RateLimit-Status` degraded headers, and visible `ERROR` logging.
+  - Implemented `RateLimitPolicyStore` (`services/rate_limit_store.py`) for persistent route rate-limit rules.
+  - Verified 26/26 Pytest tests and Ruff pass.

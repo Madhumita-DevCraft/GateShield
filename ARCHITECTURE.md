@@ -37,7 +37,8 @@ flowchart TD
 | `api/proxy.py` | `/proxy/*` catch-all reverse proxy routes with rate limiting | Implemented (Day 3–4) |
 | `services/proxy.py` | Async HTTPX reverse proxy, header filtering, timeout/error handling | Implemented (Day 3) |
 | `services/redis_client.py` | Async Redis client lifecycle and readiness ping | Implemented (Day 4) |
-| `services/rate_limiter.py` | Atomic Redis Lua sliding-window rate limiter (`ZSET`) | Implemented (Day 4) |
+| `services/rate_limiter.py` | Atomic Redis Lua sliding-window rate limiter (`ZSET`), retries & fail policies | Implemented (Day 4–5) |
+| `services/rate_limit_store.py` | Persistent JSON-backed rate-limit policy store | Implemented (Day 5) |
 | `mock_upstream.py` | Local mock upstream service for development & testing | Implemented (Day 3) |
 | `main.py` | `create_app()` FastAPI application factory & lifespan pools | Implemented (Day 2–4) |
 
