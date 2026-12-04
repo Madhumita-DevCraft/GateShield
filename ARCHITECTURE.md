@@ -50,7 +50,9 @@ flowchart TD
 | `services/rate_limiter.py` | Atomic Redis Lua sliding-window rate limiter (`ZSET`), retries & fail policies | Implemented (Day 4–5) |
 | `services/rate_limit_store.py` | Persistent JSON-backed rate-limit policy store | Implemented (Day 5) |
 | `mock_upstream.py` | Local mock upstream service for development & testing | Implemented (Day 3) |
-| `main.py` | `create_app()` FastAPI application factory & lifespan pools | Implemented (Day 2–4) |
+| `main.py` | `create_app()` FastAPI application factory & lifespan pools | Implemented (Day 2–11) |
+| `Dockerfile` / `docker-compose.yml` | Containerized gateway, PostgreSQL, Redis, Prometheus, and Grafana stack | Implemented (Day 12) |
+| `observability/` | Prometheus scrape config and Grafana provisioned datasource & dashboard | Implemented (Day 12) |
 
 ## Configuration Reference
 

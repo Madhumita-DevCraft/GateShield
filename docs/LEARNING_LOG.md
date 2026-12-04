@@ -218,3 +218,20 @@
 - `src/gateshield/api/system.py`, `src/gateshield/api/proxy.py`, `src/gateshield/main.py`
 - `tests/test_metrics.py`
 - `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
+
+---
+
+## Day 12 — Docker Compose and Grafana Observability (2026-12-05)
+
+### What I Learned
+- **Container Security & Hygiene:** Running the gateway container as a non-root user (`USER gateshield`) and excluding `.venv`/`.env`/`.git` via `.dockerignore` shrinks the image and reduces blast radius.
+- **Healthcheck Ordering (`service_healthy`):** Having `gateway` wait for `postgres` (`pg_isready`) and `redis` (`redis-cli ping`) healthchecks prevents race conditions where migrations run before PostgreSQL accepts connections.
+- **Infrastructure-as-Code Provisioning:** Mounting `observability/grafana/provisioning/` and `gateshield-overview.json` means Grafana boots with Prometheus and all 6 GateShield panels pre-configured—zero manual clicking.
+
+### Files Created / Modified
+- `Dockerfile`, `.dockerignore`, `docker-compose.yml`
+- `observability/prometheus/prometheus.yml`
+- `observability/grafana/provisioning/datasources/prometheus.yml`, `dashboards/dashboards.yml`
+- `observability/grafana/dashboards/gateshield-overview.json`
+- `tests/test_observability_config.py`
+- `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`

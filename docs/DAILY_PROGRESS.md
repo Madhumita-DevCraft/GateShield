@@ -96,3 +96,11 @@
   - Added `prometheus-client==0.21.1` and implemented `GatewayMetrics` (`services/metrics.py`) with an isolated per-app `CollectorRegistry`.
   - Exposed `GET /metrics` (`api/system.py`) and instrumented `_handle_proxy_request` (`api/proxy.py`) for request totals, latency histograms, rate-limit decisions, upstream errors, circuit-breaker state, and healthy upstream counts.
   - Verified 47/47 Pytest tests and Ruff pass.
+
+## Day 12 — Docker Compose and Grafana Observability
+- **Branch:** `feature/docker-observability`
+- **Status:** Completed
+- **Summary:**
+  - Created non-root `Dockerfile`, `.dockerignore`, and full-stack `docker-compose.yml` (`postgres`, `redis`, `mock-upstream`, `gateway`, `prometheus`, `grafana`).
+  - Added Prometheus scrape configuration (`observability/prometheus/prometheus.yml`) and auto-provisioned Grafana datasource & `gateshield-overview.json` dashboard.
+  - Validated `docker compose config --quiet`, 49/49 Pytest tests, and Ruff checks.

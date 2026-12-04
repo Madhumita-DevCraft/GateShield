@@ -134,3 +134,13 @@ This document records key architectural and engineering decisions for GateShield
 - **Context:** Prometheus's default global `REGISTRY` causes duplicate-metric `ValueError` exceptions when `create_app()` is instantiated multiple times in tests, and unbounded labels (such as `request_id` or `client_id`) cause time-series cardinality explosions.
 - **Decision:** Instantiate a dedicated `CollectorRegistry()` per `GatewayMetrics` instance on `app.state.metrics`, and restrict labels to low-cardinality dimensions (`method`, `route`, `status_code`, `decision`, `error_type`). Update runtime gauges (`gateshield_circuit_breaker_state`, `gateshield_upstreams_healthy`) on `/metrics` scrape.
 - **Trade-offs:** In multi-worker deployments (`uvicorn --workers N`), each worker process exposes its own `/metrics` counters; production multi-worker setups would aggregate across workers or use Prometheus multiprocess mode.
+
+---
+
+## ADR-015: Provisioned Docker Compose Observability Stack (Non-Root Gateway + Auto-Provisioned Grafana)
+
+- **Date:** 2026-12-05 (Day 12)
+- **Status:** Accepted
+- **Context:** Running PostgreSQL, Redis, GateShield, Prometheus, and Grafana manually with ad-hoc UI setup is error-prone and hard to reproduce across developer machines.
+- **Decision:** Package the gateway in a non-root `python:3.12-slim` `Dockerfile` and orchestrate `postgres`, `redis`, `mock-upstream`, `gateway` (running `alembic upgrade head` before Uvicorn), `prometheus`, and `grafana` in `docker-compose.yml` with file-provisioned datasources and `gateshield-overview.json`.
+- **Trade-offs:** Default development credentials (`gateshield`/`admin`) are provided via `${VAR:-default}` fallbacks for local ease of use and must be overridden via `.env` or secret managers in production.
