@@ -149,3 +149,11 @@
   - Created `load_tests/locustfile.py` (`GatewayTrafficUser` with read, write, health, and burst tasks) and `load_tests/README.md`.
   - Added `tests/test_load_benchmark.py` validating Locust definitions and running a 100-request concurrent burst benchmark (`60` allowed, `40` rate-limited, `100` Prometheus metrics recorded).
   - Verified 60/60 Pytest tests and Ruff pass.
+
+## Day 18 — CI/CD Pipeline and Security Scanning
+- **Branch:** `feature/ci-cd-security`
+- **Status:** Completed
+- **Summary:**
+  - Added `bandit==1.8.0` to `dev` dependencies (`pyproject.toml`) and created `.github/workflows/ci.yml` running Ruff, Bandit, Pytest, and Docker Compose validation.
+  - Resolved Bandit findings (`B104` default host `127.0.0.1` in `core/config.py`; `B101` explicit checks in `ml/anomaly_detector.py`) with zero `#nosec` suppressions.
+  - Verified 0 Bandit issues, Ruff pass, and 61/61 Pytest tests pass.

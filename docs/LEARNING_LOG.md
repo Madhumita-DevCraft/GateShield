@@ -311,3 +311,17 @@
 - `load_tests/locustfile.py`, `load_tests/README.md`
 - `tests/test_load_benchmark.py`
 - `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
+
+---
+
+## Day 18 — CI/CD Pipeline and Security Scanning (2026-12-05)
+
+### What I Learned
+- **Static Security Analysis with Bandit:** Running `bandit -r src` caught `B104` (`0.0.0.0` default host binding) and `B101` (`assert` statements in production code, which are stripped under `python -O`). Fixing them cleanly eliminated all findings with zero `#nosec` suppressions.
+- **Automated PR Gates:** GitHub Actions runs Ruff, Bandit, Pytest, and `docker compose config --quiet` on every PR so regressions cannot silently land on `main`.
+
+### Files Created / Modified
+- `pyproject.toml`, `.github/workflows/ci.yml`
+- `src/gateshield/core/config.py`, `src/gateshield/ml/anomaly_detector.py`
+- `tests/test_ci_security.py`
+- `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`

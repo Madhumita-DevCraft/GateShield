@@ -81,9 +81,11 @@ def _path_length(point: np.ndarray, node: _IsolationNode, depth: int = 0) -> flo
     if node.split_feature is None or node.split_value is None:
         return float(depth) + _c_factor(node.size)
     if float(point[node.split_feature]) < node.split_value:
-        assert node.left is not None
+        if node.left is None:
+            return float(depth) + _c_factor(node.size)
         return _path_length(point, node.left, depth + 1)
-    assert node.right is not None
+    if node.right is None:
+        return float(depth) + _c_factor(node.size)
     return _path_length(point, node.right, depth + 1)
 
 
@@ -135,7 +137,8 @@ class TrafficAnomalyDetector:
         return self._is_trained
 
     def _standardize(self, matrix: np.ndarray) -> np.ndarray:
-        assert self._feature_means is not None and self._feature_stds is not None
+        if self._feature_means is None or self._feature_stds is None:
+            raise RuntimeError("Detector statistics are not initialized.")
         safe_stds = np.where(self._feature_stds < 1e-9, 1.0, self._feature_stds)
         return (matrix - self._feature_means) / safe_stds
 
