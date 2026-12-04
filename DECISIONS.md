@@ -124,3 +124,13 @@ This document records key architectural and engineering decisions for GateShield
 - **Context:** Every proxied request (including `401`, `429`, `502`, `503`, and `504` outcomes) needs an audit trail for debugging, compliance, and downstream anomaly detection, but a database outage must never crash live API traffic or leak client credentials.
 - **Decision:** Record audit metadata (`request_id`, `client_id`, `method`, `path`, `upstream_service`, `status_code`, `latency_ms`, `rate_limit_decision`, `circuit_breaker_state`) in a `finally` block via `AuditService.record_request()`. Never store headers (`Authorization`, `X-API-Key`, `Cookie`, `X-Admin-Key`) or request bodies. Catch `SQLAlchemyError` / DB errors, log `audit.db_write_failed` at `ERROR` level, and return the HTTP response normally.
 - **Trade-offs:** Under a database outage, individual audit rows are dropped rather than buffered indefinitely in memory, trading audit completeness during DB downtime for bounded gateway memory and high availability.
+
+---
+
+## ADR-014: Isolated Per-App Prometheus CollectorRegistry with Bounded Labels
+
+- **Date:** 2026-12-05 (Day 11)
+- **Status:** Accepted
+- **Context:** Prometheus's default global `REGISTRY` causes duplicate-metric `ValueError` exceptions when `create_app()` is instantiated multiple times in tests, and unbounded labels (such as `request_id` or `client_id`) cause time-series cardinality explosions.
+- **Decision:** Instantiate a dedicated `CollectorRegistry()` per `GatewayMetrics` instance on `app.state.metrics`, and restrict labels to low-cardinality dimensions (`method`, `route`, `status_code`, `decision`, `error_type`). Update runtime gauges (`gateshield_circuit_breaker_state`, `gateshield_upstreams_healthy`) on `/metrics` scrape.
+- **Trade-offs:** In multi-worker deployments (`uvicorn --workers N`), each worker process exposes its own `/metrics` counters; production multi-worker setups would aggregate across workers or use Prometheus multiprocess mode.

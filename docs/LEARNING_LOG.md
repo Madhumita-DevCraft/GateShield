@@ -203,3 +203,18 @@
 - `src/gateshield/services/proxy.py`, `src/gateshield/api/proxy.py`, `src/gateshield/api/admin.py`, `src/gateshield/main.py`
 - `tests/test_audit_logging.py`
 - `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
+
+---
+
+## Day 11 — Prometheus Metrics and Observability (2026-12-05)
+
+### What I Learned
+- **Prometheus Metric Types:** Counters (`gateshield_requests_total`) only increase and measure rates via `rate()`; Histograms (`gateshield_request_duration_seconds`) bucket latencies for percentiles (`p95`, `p99`); Gauges (`gateshield_upstreams_healthy`, `gateshield_circuit_breaker_state`) represent point-in-time state.
+- **Label Cardinality Discipline:** Never put `request_id`, `client_id`, or full query strings into Prometheus labels; high-cardinality labels explode memory and TSDB indexes.
+- **Isolated `CollectorRegistry`:** Creating a fresh `CollectorRegistry()` per `create_app()` prevents duplicate-metric registration errors across test runs.
+
+### Files Created / Modified
+- `pyproject.toml`, `src/gateshield/services/metrics.py`
+- `src/gateshield/api/system.py`, `src/gateshield/api/proxy.py`, `src/gateshield/main.py`
+- `tests/test_metrics.py`
+- `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
