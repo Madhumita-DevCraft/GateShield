@@ -1,7 +1,8 @@
 """FastAPI application factory for GateShield."""
 
+import asyncio
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 import httpx
 from fastapi import FastAPI
@@ -16,9 +17,21 @@ from gateshield.core.logging import configure_logging
 from gateshield.middleware.request_id import RequestIDMiddleware
 from gateshield.middleware.security_headers import SecurityHeadersMiddleware
 from gateshield.services.auth import ApiKeyService
+from gateshield.services.load_balancer import RoundRobinLoadBalancer
 from gateshield.services.rate_limit_store import RateLimitPolicyStore
 from gateshield.services.rate_limiter import RateLimitRule
 from gateshield.services.redis_client import create_redis_client
+
+
+async def _health_check_loop(
+    load_balancer: RoundRobinLoadBalancer,
+    http_client: httpx.AsyncClient,
+    interval_seconds: float,
+) -> None:
+    """Periodically probe upstream instances in the background."""
+    while True:
+        await load_balancer.check_all(http_client)
+        await asyncio.sleep(interval_seconds)
 
 
 def create_app(
@@ -29,6 +42,12 @@ def create_app(
     """Build and configure the GateShield FastAPI application."""
     active_settings = settings or get_settings()
     configure_logging(active_settings.log_level)
+
+    load_balancer = RoundRobinLoadBalancer(
+        urls=active_settings.resolved_upstream_urls,
+        health_check_path=active_settings.health_check_path,
+        health_check_timeout_seconds=active_settings.health_check_timeout_seconds,
+    )
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
@@ -46,9 +65,23 @@ def create_app(
 
         application.state.http_client = client
         application.state.redis_client = r_client
+
+        health_task: asyncio.Task[None] | None = None
+        if active_settings.health_check_enabled and active_settings.app_env != "test":
+            health_task = asyncio.create_task(
+                _health_check_loop(
+                    load_balancer,
+                    client,
+                    active_settings.health_check_interval_seconds,
+                )
+            )
         try:
             yield
         finally:
+            if health_task is not None:
+                health_task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await health_task
             if owns_http:
                 await client.aclose()
             if owns_redis:
@@ -86,6 +119,7 @@ def create_app(
         config_path=active_settings.rate_limit_config_path,
     )
 
+    application.state.load_balancer = load_balancer
     application.state.auth_service = ApiKeyService(
         hash_secret=active_settings.api_key_hash_secret,
     )
