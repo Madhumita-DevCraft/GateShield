@@ -53,6 +53,8 @@ flowchart TD
 | `main.py` | `create_app()` FastAPI application factory & lifespan pools | Implemented (Day 2–11) |
 | `Dockerfile` / `docker-compose.yml` | Containerized gateway, PostgreSQL, Redis, Prometheus, and Grafana stack | Implemented (Day 12) |
 | `observability/` | Prometheus scrape config and Grafana provisioned datasource & dashboard | Implemented (Day 12) |
+| `ml/features.py` | Time-windowed traffic feature extraction from audit records | Implemented (Day 13) |
+| `ml/anomaly_detector.py` | Isolated NumPy Isolation Forest training, scoring & `joblib` persistence | Implemented (Day 13) |
 
 ## Configuration Reference
 

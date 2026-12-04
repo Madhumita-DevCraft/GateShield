@@ -235,3 +235,18 @@
 - `observability/grafana/dashboards/gateshield-overview.json`
 - `tests/test_observability_config.py`
 - `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
+
+---
+
+## Day 13 — Feature Engineering and Isolation Forest Anomaly Detection (2026-12-05)
+
+### What I Learned
+- **Time-Windowed Feature Engineering:** Raw audit rows are noisy individually; aggregating per `(window_start, client_id)` into `request_count`, `error_rate`, `rate_limited_ratio`, `avg_latency_ms`, `p95_latency_ms`, and `unique_paths` turns logs into structured ML vectors.
+- **Why `StandardScaler` + `IsolationForest`:** Scaling features before tree isolation prevents large-magnitude features (like `latency_ms` in hundreds) from dominating bounded ratios (`0.0`–`1.0`).
+- **Explainable Anomaly Reasons:** Comparing flagged windows against training baseline mean + 2*std gives operators human-readable reasons (`elevated_request_count`, `high_error_rate`, `latency_spike`) alongside raw anomaly scores.
+
+### Files Created / Modified
+- `pyproject.toml`
+- `src/gateshield/ml/__init__.py`, `features.py`, `anomaly_detector.py`
+- `tests/test_ml_anomaly_detection.py`
+- `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
