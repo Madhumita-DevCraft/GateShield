@@ -6,6 +6,7 @@ from typing import Any
 from fastapi import FastAPI, Request, Response
 
 mock_app = FastAPI(title="GateShield Mock Upstream", version="0.1.0")
+app = mock_app
 
 
 @mock_app.get("/health")
