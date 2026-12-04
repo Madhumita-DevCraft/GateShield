@@ -58,6 +58,7 @@ flowchart TD
 | `ml/service.py` | Async `IntelligenceService` orchestrating training, scoring & anomaly persistence | Implemented (Day 14) |
 | `ml/recommendations.py` | Human-in-the-loop `RecommendationService` for rate-limit proposals & approvals | Implemented (Day 15) |
 | `ml/assistant.py` | Read-only `MonitoringAssistantService` grounded in live telemetry | Implemented (Day 16) |
+| `load_tests/` | Locust load-test suite (`locustfile.py`, `README.md`) | Implemented (Day 17) |
 
 ## Configuration Reference
 

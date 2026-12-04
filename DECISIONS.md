@@ -184,3 +184,13 @@ This document records key architectural and engineering decisions for GateShield
 - **Context:** Operators want natural-language answers about traffic anomalies, latency, errors, and upstream health, without granting an AI assistant any ability to mutate gateway configuration or fail when external LLM APIs are unconfigured.
 - **Decision:** Implement `MonitoringAssistantService` (`ml/assistant.py`) as a strictly read-only service (`read_only: true`) reading `AuditService`, `AnomalyEvent`, `PolicyRecommendation`, `CircuitBreaker`, and `RoundRobinLoadBalancer`. It runs locally via grounded telemetry summarization (`grounded_local`) and optionally calls an OpenAI-compatible LLM (`llm_assisted`) with automatic fallback to `grounded_local` on error.
 - **Trade-offs:** Without an external LLM configured, answers are template-grounded rather than conversational, guaranteeing zero hallucinated metrics and zero external API dependencies.
+
+---
+
+## ADR-020: Locust Load Suite + In-Process Async Concurrency Benchmark
+
+- **Date:** 2026-12-05 (Day 17)
+- **Status:** Accepted
+- **Context:** We need both realistic multi-user HTTP load testing against live deployments (Docker Compose / Uvicorn) and fast, deterministic concurrency regression tests in CI without requiring a live server or external Redis/Postgres processes.
+- **Decision:** Provide `load_tests/locustfile.py` (`locust` in `dev` extras) for live multi-user benchmarks (treating expected `429` rate-limit responses as successes), paired with an in-process 100-request `asyncio.gather` benchmark in `tests/test_load_benchmark.py` verifying rate-limit accuracy (`60` allowed / `40` denied) and Prometheus counter consistency (`100` recorded).
+- **Trade-offs:** In-process SQLite serializes concurrent audit writes (`~2.4s` for 100 simultaneous writes), whereas PostgreSQL in Docker Compose handles concurrent row-level inserts with much lower tail latency.

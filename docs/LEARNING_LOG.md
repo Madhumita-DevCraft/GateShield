@@ -296,3 +296,18 @@
 - `src/gateshield/ml/assistant.py`, `src/gateshield/api/admin.py`, `src/gateshield/main.py`
 - `tests/test_monitoring_assistant.py`
 - `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
+
+---
+
+## Day 17 — Performance and Load Testing (2026-12-05)
+
+### What I Learned
+- **Testing Rate-Limited Traffic in Locust:** Using `catch_response=True` lets Locust mark `429 Too Many Requests` as an expected success during burst tests, distinguishing real `5xx` failures from intentional throttling.
+- **SQLite vs. PostgreSQL Under Concurrency:** Running a 100-way concurrent burst revealed SQLite's single-writer lock serializing 100 concurrent audit commits (~24ms each, ~2.4s tail), reinforcing why PostgreSQL is the primary production database.
+- **Observability Verification Under Load:** Checking `gateshield_requests_total == 100` after a 100-request burst confirms no metrics were dropped under concurrency.
+
+### Files Created / Modified
+- `pyproject.toml`
+- `load_tests/locustfile.py`, `load_tests/README.md`
+- `tests/test_load_benchmark.py`
+- `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
