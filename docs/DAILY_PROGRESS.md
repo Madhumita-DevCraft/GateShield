@@ -70,3 +70,12 @@
   - Implemented 3-state `CircuitBreaker` (`services/circuit_breaker.py`) with `asyncio.Lock` and single-probe `HALF_OPEN` protection.
   - Integrated into `ReverseProxyService`, `main.py`, and `GET /admin/circuit-breaker`.
   - Verified 38/38 Pytest tests and Ruff pass.
+
+## Day 9 — PostgreSQL and SQLAlchemy
+- **Branch:** `feature/database-sqlalchemy`
+- **Status:** Completed
+- **Summary:**
+  - Added `sqlalchemy[asyncio]`, `alembic`, `asyncpg`, and `aiosqlite` dependencies and `DATABASE_URL` config.
+  - Implemented `ApiClient`, `GatewayConfig`, and `RequestAuditLog` ORM models (`db/models.py`) and async session/health helpers (`db/session.py`).
+  - Configured Alembic async migrations (`0001_initial_schema`) and wired DB status into `/health/ready`.
+  - Verified 41/41 Pytest tests (including Alembic upgrade/downgrade and engine restart persistence) and Ruff pass.

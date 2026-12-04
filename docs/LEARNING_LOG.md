@@ -169,3 +169,21 @@
 - `src/gateshield/api/proxy.py`, `src/gateshield/api/admin.py`, `src/gateshield/main.py`
 - `tests/test_circuit_breaker.py`
 - `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
+
+---
+
+## Day 9 — PostgreSQL and SQLAlchemy (2026-12-05)
+
+### What I Learned
+- **SQLAlchemy 2.0 Async ORM:** `Mapped[...]` and `mapped_column(...)` give full Python type safety; `async_sessionmaker` manages async transactions without blocking FastAPI's event loop.
+- **Keys & Indexes:** Primary keys uniquely identify rows (`id`), foreign keys (`request_audit_logs.client_id -> api_clients.client_id`) enforce referential integrity, and indexes (`request_id`, `path`, `status_code`, `created_at`) keep audit queries fast.
+- **Alembic Migrations:** Version-controlled `upgrade()` and `downgrade()` scripts track schema evolution safely.
+- **Subtle Bug Fixed:** `logging.config.fileConfig(..., disable_existing_loggers=False)` prevents Alembic from silencing application loggers when invoked in-process.
+
+### Files Created / Modified
+- `pyproject.toml`, `.env.example`, `src/gateshield/core/config.py`
+- `src/gateshield/db/__init__.py`, `models.py`, `session.py`
+- `alembic.ini`, `alembic/env.py`, `alembic/script.py.mako`, `alembic/versions/0001_initial_schema.py`
+- `src/gateshield/api/system.py`, `src/gateshield/main.py`
+- `tests/test_database.py`
+- `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
