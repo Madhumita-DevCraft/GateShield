@@ -325,3 +325,15 @@
 - `src/gateshield/core/config.py`, `src/gateshield/ml/anomaly_detector.py`
 - `tests/test_ci_security.py`
 - `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
+
+---
+
+## Days 19–21 — Final Hardening, End-to-End Verification & Portfolio Release (2026-12-05)
+
+### What I Learned
+- **End-to-End Verification:** Unit tests prove individual components work in isolation; an end-to-end integration test (`test_full_gateshield_lifecycle_end_to_end`) proves Alembic migrations, API-key issuance/revocation, load balancing, rate limiting, audit logging, Prometheus metrics, Isolation Forest detection, human-in-the-loop approval, and the read-only assistant all compose cleanly.
+- **Portfolio-Grade Documentation:** Clear architecture diagrams, honest ADRs (ADR-001 to ADR-021), reproducible Docker Compose setup, and automated CI gates turn a codebase into a production-grade engineering portfolio project.
+
+### Files Created / Modified
+- `tests/test_end_to_end_platform.py`
+- `README.md`, `docs/DAILY_PROGRESS.md`, `docs/LEARNING_LOG.md`
