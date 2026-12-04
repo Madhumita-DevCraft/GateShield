@@ -52,3 +52,12 @@
   - Added protected `/admin/clients` endpoints (`api/admin.py`) guarded by `X-Admin-Key`.
   - Added `SecurityHeadersMiddleware` (`middleware/security_headers.py`) and enforced API-key auth on `/proxy/*` (`auth_required=True` by default).
   - Verified 31/31 Pytest tests and Ruff pass.
+
+## Day 7 — Load Balancing
+- **Branch:** `feature/load-balancer`
+- **Status:** Completed
+- **Summary:**
+  - Added `UPSTREAM_URLS` and health-check configuration in `config.py` and `.env.example`.
+  - Implemented `RoundRobinLoadBalancer` (`services/load_balancer.py`) with async lock-protected round-robin, active `/health` probing, passive failure exclusion, and recovery.
+  - Integrated load balancer into `ReverseProxyService`, `main.py` background health-check task, and `GET /admin/upstreams`.
+  - Verified 34/34 Pytest tests and Ruff pass.

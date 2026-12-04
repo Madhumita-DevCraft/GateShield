@@ -6,6 +6,8 @@ from collections.abc import Mapping
 import httpx
 from fastapi import HTTPException, Request, Response, status
 
+from gateshield.services.load_balancer import NoHealthyUpstreamError, RoundRobinLoadBalancer
+
 logger = logging.getLogger("gateshield.proxy")
 
 HOP_BY_HOP_HEADERS: frozenset[str] = frozenset(
@@ -58,23 +60,58 @@ def filter_response_headers(headers: Mapping[str, str]) -> dict[str, str]:
 
 
 class ReverseProxyService:
-    """Forwards incoming HTTP requests to an upstream service using a shared HTTPX client."""
+    """Forwards incoming HTTP requests to healthy upstreams using a shared HTTPX client."""
 
-    def __init__(self, http_client: httpx.AsyncClient, upstream_base_url: str) -> None:
+    def __init__(
+        self,
+        http_client: httpx.AsyncClient,
+        upstream_base_url: str | None = None,
+        load_balancer: RoundRobinLoadBalancer | None = None,
+    ) -> None:
         self.http_client = http_client
-        self.upstream_base_url = upstream_base_url.rstrip("/")
+        self.load_balancer = load_balancer
+        if load_balancer is None:
+            if not upstream_base_url:
+                raise ValueError("Either upstream_base_url or load_balancer must be provided.")
+            self.upstream_base_url = upstream_base_url.rstrip("/")
+        else:
+            self.upstream_base_url = ""
 
-    def build_target_url(self, upstream_path: str) -> str:
-        """Build the full upstream URL for a given path."""
+    @staticmethod
+    def build_target_url(base_url: str, upstream_path: str) -> str:
+        """Build the full upstream URL for a given base URL and path."""
+        base = base_url.rstrip("/")
         cleaned = upstream_path.lstrip("/")
-        return f"{self.upstream_base_url}/{cleaned}" if cleaned else f"{self.upstream_base_url}/"
+        return f"{base}/{cleaned}" if cleaned else f"{base}/"
+
+    async def _select_base_url(self) -> str:
+        if self.load_balancer is None:
+            return self.upstream_base_url
+        try:
+            instance = await self.load_balancer.select_upstream()
+            return instance.url
+        except NoHealthyUpstreamError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="No healthy upstream instances available.",
+            ) from exc
 
     async def forward(self, request: Request, upstream_path: str) -> Response:
-        """Forward an incoming FastAPI request to the configured upstream service."""
+        """Forward an incoming FastAPI request to a healthy upstream instance."""
         request_id: str | None = getattr(request.state, "request_id", None)
-        target_url = self.build_target_url(upstream_path)
+        base_url = await self._select_base_url()
+        target_url = self.build_target_url(base_url, upstream_path)
         forwarded_headers = filter_request_headers(request.headers, request_id=request_id)
         body = await request.body()
+
+        logger.info(
+            "proxy.routed",
+            extra={
+                "request_id": request_id,
+                "method": request.method,
+                "path": target_url,
+            },
+        )
 
         try:
             upstream_response = await self.http_client.request(
@@ -85,6 +122,8 @@ class ReverseProxyService:
                 content=body,
             )
         except httpx.TimeoutException as exc:
+            if self.load_balancer is not None:
+                self.load_balancer.mark_unhealthy(base_url)
             logger.warning(
                 "proxy.upstream_timeout",
                 extra={"request_id": request_id, "path": target_url},
@@ -94,6 +133,8 @@ class ReverseProxyService:
                 detail="Upstream service timed out.",
             ) from exc
         except httpx.RequestError as exc:
+            if self.load_balancer is not None:
+                self.load_balancer.mark_unhealthy(base_url)
             logger.warning(
                 "proxy.upstream_unavailable",
                 extra={"request_id": request_id, "path": target_url},

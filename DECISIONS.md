@@ -84,3 +84,13 @@ This document records key architectural and engineering decisions for GateShield
 - **Context:** Storing plaintext API keys allows anyone with database or memory-dump access to impersonate clients. Using slow password hashes like bcrypt on every API gateway request adds 50–100ms of latency per request.
 - **Decision:** Generate high-entropy keys (`gs_live_` + `secrets.token_urlsafe(32)`), store only `HMAC-SHA256(API_KEY_HASH_SECRET, raw_key)`, reveal the plaintext key **once** on creation, and verify with `hmac.compare_digest`.
 - **Trade-offs:** Because the key itself has 256 bits of CSPRNG entropy, fast HMAC-SHA256 resists brute-force and rainbow-table attacks without adding per-request bcrypt latency, while requiring `API_KEY_HASH_SECRET` to be rotated carefully.
+
+---
+
+## ADR-010: Round-Robin Load Balancing with Combined Active and Passive Health Checks
+
+- **Date:** 2026-12-05 (Day 7)
+- **Status:** Accepted
+- **Context:** Sending traffic to a dead upstream causes repeated `502`/`504` errors, while waiting solely for a 10-second periodic health check still sends requests to a crashed instance between probes.
+- **Decision:** Combine **active** periodic `GET /health` probes (`RoundRobinLoadBalancer.check_all`) with **passive** failure detection (`mark_unhealthy` on `ConnectError`/`TimeoutException`), and only re-enable an instance when an active health check returns `2xx`.
+- **Trade-offs:** A single transient timeout temporarily removes an instance until the next health-check interval, prioritizing fast failover over keeping a flaky instance in rotation.

@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from gateshield.core.config import Settings, get_settings
 from gateshield.services.auth import ApiClientRecord, ApiKeyService
+from gateshield.services.load_balancer import RoundRobinLoadBalancer
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -123,3 +124,15 @@ async def revoke_client(
             detail="Client not found.",
         )
     return ClientSummary.from_record(record)
+
+
+@router.get(
+    "/upstreams",
+    dependencies=[AdminGuard],
+)
+async def list_upstreams(request: Request) -> list[dict[str, object]]:
+    """Return current health status of all configured upstream instances."""
+    lb: RoundRobinLoadBalancer | None = getattr(request.app.state, "load_balancer", None)
+    if lb is None:
+        return []
+    return lb.status_snapshot()

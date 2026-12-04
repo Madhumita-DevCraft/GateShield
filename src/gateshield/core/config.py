@@ -26,9 +26,16 @@ class Settings(BaseSettings):
 
     # Reverse proxy / upstream settings
     upstream_base_url: str = "http://127.0.0.1:8001"
+    upstream_urls: list[str] = Field(default_factory=list)
     upstream_timeout_seconds: float = Field(default=5.0, gt=0.0, le=120.0)
     proxy_max_connections: int = Field(default=100, ge=1, le=1000)
     proxy_max_keepalive_connections: int = Field(default=20, ge=1, le=500)
+
+    # Load balancer & active health-check settings
+    health_check_enabled: bool = True
+    health_check_path: str = "/health"
+    health_check_interval_seconds: float = Field(default=10.0, gt=0.0, le=300.0)
+    health_check_timeout_seconds: float = Field(default=2.0, gt=0.0, le=30.0)
 
     # Redis & rate limiting settings
     redis_url: str = "redis://127.0.0.1:6379/0"
@@ -46,6 +53,13 @@ class Settings(BaseSettings):
     api_key_hash_secret: str = "dev-only-change-in-production"
     admin_api_key: str = ""
     security_headers_enabled: bool = True
+
+    @property
+    def resolved_upstream_urls(self) -> list[str]:
+        """Return configured upstream URLs or fallback to single upstream_base_url."""
+        if self.upstream_urls:
+            return [url.rstrip("/") for url in self.upstream_urls if url.strip()]
+        return [self.upstream_base_url.rstrip("/")]
 
 
 @lru_cache(maxsize=1)
