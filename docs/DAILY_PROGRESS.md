@@ -140,3 +140,12 @@
   - Added optional `AI_ASSISTANT_LLM_*` config (`core/config.py`, `.env.example`) with automatic `grounded_local` fallback.
   - Exposed `X-Admin-Key`-protected `POST /admin/ai/assistant/query` (`api/admin.py`).
   - Verified 58/58 Pytest tests and Ruff pass.
+
+## Day 17 — Performance and Load Testing (Locust)
+- **Branch:** `feature/load-testing`
+- **Status:** Completed
+- **Summary:**
+  - Added `locust==2.32.4` to `dev` dependencies (`pyproject.toml`).
+  - Created `load_tests/locustfile.py` (`GatewayTrafficUser` with read, write, health, and burst tasks) and `load_tests/README.md`.
+  - Added `tests/test_load_benchmark.py` validating Locust definitions and running a 100-request concurrent burst benchmark (`60` allowed, `40` rate-limited, `100` Prometheus metrics recorded).
+  - Verified 60/60 Pytest tests and Ruff pass.
