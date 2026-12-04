@@ -52,6 +52,7 @@ docker compose up --build
 ```
 
 - **Gateway:** `http://localhost:8000` (`/health`, `/health/ready`, `/metrics`, `/docs`)
+- **Upstreams (Round-Robin):** `mock-upstream` (`8001`, `mock-upstream-1`) & `mock-upstream-2` (`8002`, `mock-upstream-2`); proxied responses include `X-Upstream-Instance`
 - **Prometheus:** `http://localhost:9090`
 - **Grafana:** `http://localhost:3000` (default `admin` / `admin`, pre-provisioned `GateShield Gateway Overview` dashboard)
 

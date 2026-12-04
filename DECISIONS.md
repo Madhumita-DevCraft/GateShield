@@ -204,3 +204,13 @@ This document records key architectural and engineering decisions for GateShield
 - **Context:** Manual linting, security checks, and test runs are easily skipped before PR merges.
 - **Decision:** Enforce `ruff check .`, `bandit -r src`, `pytest`, and `docker compose config --quiet` on every push and pull request targeting `main` via `.github/workflows/ci.yml`. Resolve Bandit findings directly in code (e.g., defaulting `Settings.host` to `127.0.0.1` instead of `0.0.0.0` and replacing `assert` statements with explicit `RuntimeError`/fallbacks) rather than suppressing rules with `#nosec`.
 - **Trade-offs:** Local development binds `127.0.0.1` by default, while containers explicitly pass `--host 0.0.0.0` in `Dockerfile` / `docker-compose.yml`.
+
+---
+
+## ADR-022: PostgreSQL-Backed API-Key Registry & Multi-Upstream Docker Compose Topology
+
+- **Date:** 2026-12-05 (Post-Release Hardening)
+- **Status:** Accepted
+- **Context:** An in-memory API-key store loses client credentials across gateway restarts, and a single upstream in `docker-compose.yml` does not demonstrate round-robin load balancing or failover live.
+- **Decision:** Persist all API client CRUD and constant-time HMAC-SHA256 verification in `api_clients` via `ApiKeyService` (returning `503` if the DB is unreachable during auth), and run two mock upstream containers (`mock-upstream` + `mock-upstream-2`) in `docker-compose.yml` with `X-Upstream-Instance` response headers and a `3.0s` active health-check interval.
+- **Trade-offs:** Every authenticated `/proxy/*` request queries PostgreSQL for the hashed key (can be fronted by a short-TTL Redis cache later if needed).
