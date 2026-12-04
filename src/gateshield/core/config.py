@@ -62,6 +62,7 @@ class Settings(BaseSettings):
     api_key_hash_secret: str = "dev-only-change-in-production"
     admin_api_key: str = ""
     security_headers_enabled: bool = True
+    demo_mode: bool = False
 
     # Isolated AI/ML intelligence settings
     ai_enabled: bool = True

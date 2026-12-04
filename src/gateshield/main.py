@@ -10,6 +10,7 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from gateshield.api.admin import router as admin_router
+from gateshield.api.demo import router as demo_router
 from gateshield.api.proxy import router as proxy_router
 from gateshield.api.system import router as system_router
 from gateshield.core.config import Settings, get_settings
@@ -204,6 +205,8 @@ def create_app(
     register_exception_handlers(application)
     application.include_router(system_router)
     application.include_router(admin_router)
+    if active_settings.demo_mode:
+        application.include_router(demo_router)
     application.include_router(proxy_router)
 
     return application

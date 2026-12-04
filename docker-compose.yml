@@ -93,8 +93,17 @@ services:
       API_KEY_HASH_SECRET: ${API_KEY_HASH_SECRET:-dev-only-hash-secret-change-in-prod}
       ADMIN_API_KEY: ${ADMIN_API_KEY:-dev-admin-key}
       AUTH_REQUIRED: ${AUTH_REQUIRED:-true}
+      DEMO_MODE: ${DEMO_MODE:-false}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+    depends_on:
+      - gateway
+    ports:
+      - "127.0.0.1:5173:80"
 
   prometheus:
     image: prom/prometheus:v2.55.1
