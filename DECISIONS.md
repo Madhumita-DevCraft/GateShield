@@ -62,3 +62,15 @@ This document records key architectural and engineering decisions for GateShield
 - **Context:** Fixed-window counters suffer from boundary bursts (2x limit across window edges), while non-atomic Redis pipelines that add a member and later remove it on overflow create race conditions under concurrency.
 - **Decision:** Implement the sliding-window log in Redis Sorted Sets (`ZSET`) using a single atomic Lua script (`ZREMRANGEBYSCORE` → `ZCARD` → conditional `ZADD` + `PEXPIRE`).
 - **Trade-offs:** Slightly higher Redis memory per active client (`O(N)` timestamps in the window, bounded by `PEXPIRE`) compared to a fixed-window counter (`O(1)`), in exchange for exact sliding-window enforcement and zero race conditions under concurrent bursts.
+
+---
+
+## ADR-008: Configurable Fail-Open vs. Fail-Closed Policy When Redis Is Unavailable
+
+- **Date:** 2026-12-05 (Day 5)
+- **Status:** Accepted
+- **Context:** A distributed rate limiter depends on Redis. If Redis crashes or suffers a network partition, the gateway must decide whether to allow traffic without rate limiting (`fail_open`) or reject traffic (`fail_closed`).
+- **Decision:** Never silently ignore Redis errors. Perform controlled retries (`RATE_LIMIT_REDIS_RETRIES`), log `rate_limiter.redis_unavailable` at `ERROR` level, and apply the configured `RATE_LIMIT_FAIL_POLICY`:
+  - `fail_open` (default): Allow requests with `X-RateLimit-Status: degraded-fail-open` — prioritizes **availability** for end users.
+  - `fail_closed`: Reject requests with `503 Service Unavailable` and `X-RateLimit-Status: degraded-fail-closed` — prioritizes **upstream protection & security** against unthrottled bursts.
+- **Trade-offs:** `fail_open` keeps the API online during Redis maintenance but exposes upstreams to temporary unthrottled traffic; `fail_closed` protects upstreams at the cost of gateway downtime while Redis is unreachable.

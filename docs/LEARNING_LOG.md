@@ -98,3 +98,22 @@
 - `src/gateshield/api/system.py`, `src/gateshield/api/proxy.py`, `src/gateshield/main.py`
 - `tests/test_rate_limiter.py`
 - `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
+
+---
+
+## Day 5 — Rate-Limiter Reliability (2026-12-05)
+
+### What I Learned
+- **Availability vs. Consistency / Security (`fail_open` vs. `fail_closed`):**
+  - `fail_open` keeps traffic flowing when Redis is down (high availability, lower protection).
+  - `fail_closed` returns `503` when Redis is down (strong upstream protection, lower availability).
+- **Never Fail Silently:** Even in `fail_open` mode, GateShield logs an `ERROR` event and emits `X-RateLimit-Status: degraded-fail-open` so operators and monitoring know rate limiting is degraded.
+- **Controlled Retries:** Retrying once or twice with a short delay (`50ms`) masks brief Redis blips without causing a retry storm.
+- **Configuration Persistence:** `RateLimitPolicyStore` saves and reloads route-level policies across restarts.
+
+### Files Created / Modified
+- `.env.example`, `src/gateshield/core/config.py`
+- `src/gateshield/services/rate_limit_store.py`, `src/gateshield/services/rate_limiter.py`
+- `src/gateshield/api/proxy.py`, `src/gateshield/main.py`
+- `tests/test_rate_limiter_reliability.py`
+- `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
