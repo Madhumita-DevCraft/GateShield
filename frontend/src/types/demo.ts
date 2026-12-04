@@ -86,3 +86,43 @@ export interface DemoActivityResponse {
   };
   recent: DemoActivityRow[];
 }
+
+export interface AiAnomalyItem {
+  id: number;
+  window_start: string;
+  client_id: string | null;
+  anomaly_score: number;
+  request_count: number;
+  error_rate: number;
+  reasons: string[];
+}
+
+export interface AiRecommendationItem {
+  id: number;
+  client_id: string | null;
+  route_pattern: string | null;
+  current_max_requests: number;
+  recommended_max_requests: number;
+  window_seconds: number;
+  rationale: string;
+  status: string;
+}
+
+export interface AiOverviewResponse {
+  enabled: boolean;
+  is_trained: boolean;
+  anomalies: AiAnomalyItem[];
+  pending_recommendations: AiRecommendationItem[];
+}
+
+export interface AiTrainResult {
+  sample_count?: number;
+  contamination?: number;
+  model_path?: string;
+}
+
+export interface AiDetectResult {
+  windows_evaluated: number;
+  anomalies_detected: number;
+  recommendations_created: number;
+}

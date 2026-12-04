@@ -1,4 +1,7 @@
 import type {
+  AiDetectResult,
+  AiOverviewResponse,
+  AiTrainResult,
   DemoActivityResponse,
   DemoSession,
   DemoStatus,
@@ -68,6 +71,40 @@ export async function fetchDemoActivity(limit = 12): Promise<DemoActivityRespons
     throw new Error(`Could not load database activity (${resp.status}).`);
   }
   return (await resp.json()) as DemoActivityResponse;
+}
+
+async function readErrorDetail(resp: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await resp.json()) as { detail?: string };
+    if (body.detail) return body.detail;
+  } catch {
+    // ignore JSON parse errors
+  }
+  return `${fallback} (${resp.status})`;
+}
+
+export async function fetchAiOverview(): Promise<AiOverviewResponse> {
+  const resp = await fetch("/api/demo/ai/overview");
+  if (!resp.ok) {
+    throw new Error(await readErrorDetail(resp, "Could not load AI overview"));
+  }
+  return (await resp.json()) as AiOverviewResponse;
+}
+
+export async function trainAiModel(): Promise<AiTrainResult> {
+  const resp = await fetch("/api/demo/ai/train", { method: "POST" });
+  if (!resp.ok) {
+    throw new Error(await readErrorDetail(resp, "AI training failed"));
+  }
+  return (await resp.json()) as AiTrainResult;
+}
+
+export async function detectAiAnomalies(): Promise<AiDetectResult> {
+  const resp = await fetch("/api/demo/ai/detect", { method: "POST" });
+  if (!resp.ok) {
+    throw new Error(await readErrorDetail(resp, "AI anomaly detection failed"));
+  }
+  return (await resp.json()) as AiDetectResult;
 }
 
 function classifyOutcome(statusCode: number): OutcomeKind {

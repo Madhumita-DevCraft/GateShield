@@ -22,6 +22,7 @@ import { WelcomeSection } from "./components/WelcomeSection";
 import { ServersSection } from "./components/ServersSection";
 import { IdCardsSection } from "./components/IdCardsSection";
 import { ActivitySection } from "./components/ActivitySection";
+import { AiInsightsSection } from "./components/AiInsightsSection";
 import { UnderTheHoodSection } from "./components/UnderTheHoodSection";
 import type {
   DemoSession,
@@ -410,6 +411,7 @@ export default function App() {
               { href: "#servers", label: "4. Servers" },
               { href: "#id-cards", label: "5. ID Cards" },
               { href: "#activity", label: "6. Activity" },
+              { href: "#ai-insights", label: "7. AI Insights" },
               { href: "#under-the-hood", label: "8. Under the Hood" },
             ].map((nav) => (
               <a
@@ -671,6 +673,9 @@ export default function App() {
 
         {/* Section 6: Activity & Grafana */}
         <ActivitySection counters={counters} />
+
+        {/* Section 7: AI Insights (Experimental) */}
+        <AiInsightsSection />
 
         {/* Section 8: Under the Hood */}
         <UnderTheHoodSection />
