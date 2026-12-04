@@ -150,3 +150,22 @@
 - `src/gateshield/api/proxy.py`, `src/gateshield/api/admin.py`, `src/gateshield/main.py`
 - `tests/test_load_balancer.py`
 - `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
+
+---
+
+## Day 8 — Circuit Breaker (2026-12-05)
+
+### What I Learned
+- **Circuit Breaker States:**
+  - `CLOSED`: Normal operation; counts consecutive upstream failures (`5xx`, timeout, connection error).
+  - `OPEN`: Fails fast with `503` without calling upstream until `recovery_timeout_seconds` elapses.
+  - `HALF_OPEN`: Allows **exactly one probe** request; if it succeeds, transitions to `CLOSED`; if it fails, re-opens `OPEN` and resets the timer.
+- **Single-Probe Concurrency Protection:** Using `asyncio.Lock` + `_half_open_probe_in_flight` prevents a thundering herd of probes when the recovery timer expires.
+- **Honest Scope:** This breaker is **per gateway instance** (in-memory), not distributed across multiple gateway containers.
+
+### Files Created / Modified
+- `.env.example`, `src/gateshield/core/config.py`
+- `src/gateshield/services/circuit_breaker.py`, `src/gateshield/services/proxy.py`
+- `src/gateshield/api/proxy.py`, `src/gateshield/api/admin.py`, `src/gateshield/main.py`
+- `tests/test_circuit_breaker.py`
+- `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`

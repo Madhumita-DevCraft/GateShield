@@ -37,6 +37,11 @@ class Settings(BaseSettings):
     health_check_interval_seconds: float = Field(default=10.0, gt=0.0, le=300.0)
     health_check_timeout_seconds: float = Field(default=2.0, gt=0.0, le=30.0)
 
+    # Circuit breaker settings (in-memory per gateway instance)
+    circuit_breaker_enabled: bool = True
+    circuit_breaker_failure_threshold: int = Field(default=5, ge=1, le=100)
+    circuit_breaker_recovery_timeout_seconds: float = Field(default=30.0, gt=0.0, le=600.0)
+
     # Redis & rate limiting settings
     redis_url: str = "redis://127.0.0.1:6379/0"
     rate_limit_enabled: bool = True

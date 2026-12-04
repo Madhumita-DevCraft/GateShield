@@ -6,6 +6,7 @@ from collections.abc import Mapping
 import httpx
 from fastapi import HTTPException, Request, Response, status
 
+from gateshield.services.circuit_breaker import CircuitBreaker, CircuitBreakerOpenError
 from gateshield.services.load_balancer import NoHealthyUpstreamError, RoundRobinLoadBalancer
 
 logger = logging.getLogger("gateshield.proxy")
@@ -67,9 +68,11 @@ class ReverseProxyService:
         http_client: httpx.AsyncClient,
         upstream_base_url: str | None = None,
         load_balancer: RoundRobinLoadBalancer | None = None,
+        circuit_breaker: CircuitBreaker | None = None,
     ) -> None:
         self.http_client = http_client
         self.load_balancer = load_balancer
+        self.circuit_breaker = circuit_breaker
         if load_balancer is None:
             if not upstream_base_url:
                 raise ValueError("Either upstream_base_url or load_balancer must be provided.")
@@ -99,7 +102,23 @@ class ReverseProxyService:
     async def forward(self, request: Request, upstream_path: str) -> Response:
         """Forward an incoming FastAPI request to a healthy upstream instance."""
         request_id: str | None = getattr(request.state, "request_id", None)
-        base_url = await self._select_base_url()
+
+        if self.circuit_breaker is not None:
+            try:
+                await self.circuit_breaker.acquire()
+            except CircuitBreakerOpenError as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="Circuit breaker is OPEN; upstream calls are temporarily paused.",
+                ) from exc
+
+        try:
+            base_url = await self._select_base_url()
+        except HTTPException:
+            if self.circuit_breaker is not None:
+                await self.circuit_breaker.record_failure()
+            raise
+
         target_url = self.build_target_url(base_url, upstream_path)
         forwarded_headers = filter_request_headers(request.headers, request_id=request_id)
         body = await request.body()
@@ -124,6 +143,8 @@ class ReverseProxyService:
         except httpx.TimeoutException as exc:
             if self.load_balancer is not None:
                 self.load_balancer.mark_unhealthy(base_url)
+            if self.circuit_breaker is not None:
+                await self.circuit_breaker.record_failure()
             logger.warning(
                 "proxy.upstream_timeout",
                 extra={"request_id": request_id, "path": target_url},
@@ -135,6 +156,8 @@ class ReverseProxyService:
         except httpx.RequestError as exc:
             if self.load_balancer is not None:
                 self.load_balancer.mark_unhealthy(base_url)
+            if self.circuit_breaker is not None:
+                await self.circuit_breaker.record_failure()
             logger.warning(
                 "proxy.upstream_unavailable",
                 extra={"request_id": request_id, "path": target_url},
@@ -143,6 +166,12 @@ class ReverseProxyService:
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 detail="Upstream service is unavailable.",
             ) from exc
+
+        if self.circuit_breaker is not None:
+            if upstream_response.status_code >= 500:
+                await self.circuit_breaker.record_failure()
+            else:
+                await self.circuit_breaker.record_success()
 
         response_headers = filter_response_headers(upstream_response.headers)
         return Response(

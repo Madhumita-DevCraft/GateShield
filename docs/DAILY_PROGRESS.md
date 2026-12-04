@@ -61,3 +61,12 @@
   - Implemented `RoundRobinLoadBalancer` (`services/load_balancer.py`) with async lock-protected round-robin, active `/health` probing, passive failure exclusion, and recovery.
   - Integrated load balancer into `ReverseProxyService`, `main.py` background health-check task, and `GET /admin/upstreams`.
   - Verified 34/34 Pytest tests and Ruff pass.
+
+## Day 8 — Circuit Breaker
+- **Branch:** `feature/circuit-breaker`
+- **Status:** Completed
+- **Summary:**
+  - Added circuit-breaker configuration (`CIRCUIT_BREAKER_ENABLED`, `CIRCUIT_BREAKER_FAILURE_THRESHOLD`, `CIRCUIT_BREAKER_RECOVERY_TIMEOUT_SECONDS`).
+  - Implemented 3-state `CircuitBreaker` (`services/circuit_breaker.py`) with `asyncio.Lock` and single-probe `HALF_OPEN` protection.
+  - Integrated into `ReverseProxyService`, `main.py`, and `GET /admin/circuit-breaker`.
+  - Verified 38/38 Pytest tests and Ruff pass.

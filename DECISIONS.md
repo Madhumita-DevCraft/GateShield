@@ -94,3 +94,13 @@ This document records key architectural and engineering decisions for GateShield
 - **Context:** Sending traffic to a dead upstream causes repeated `502`/`504` errors, while waiting solely for a 10-second periodic health check still sends requests to a crashed instance between probes.
 - **Decision:** Combine **active** periodic `GET /health` probes (`RoundRobinLoadBalancer.check_all`) with **passive** failure detection (`mark_unhealthy` on `ConnectError`/`TimeoutException`), and only re-enable an instance when an active health check returns `2xx`.
 - **Trade-offs:** A single transient timeout temporarily removes an instance until the next health-check interval, prioritizing fast failover over keeping a flaky instance in rotation.
+
+---
+
+## ADR-011: In-Memory Single-Probe Circuit Breaker (Per Gateway Instance)
+
+- **Date:** 2026-12-05 (Day 8)
+- **Status:** Accepted
+- **Context:** Repeatedly forwarding requests to a failing upstream causes cascading timeouts and retry storms. In `HALF_OPEN`, allowing multiple concurrent probes can overwhelm a recovering service.
+- **Decision:** Implement a 3-state (`CLOSED` → `OPEN` → `HALF_OPEN`) circuit breaker in `services/circuit_breaker.py` guarded by `asyncio.Lock` and a single-probe flag (`_half_open_probe_in_flight`).
+- **Scope & Trade-offs:** State is stored in-memory per gateway process (not shared across multiple gateway replicas via Redis). This keeps the critical path fast and dependency-free, and is documented honestly as a per-instance breaker.
