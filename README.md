@@ -4,7 +4,7 @@
 
 GateShield is a centralized API gateway built with Python and FastAPI, featuring distributed rate limiting (Redis), persistent audit logging (PostgreSQL), resilience patterns (load balancing and circuit breakers), observability (Prometheus and Grafana), and an isolated AI/ML traffic intelligence layer (Isolation Forest anomaly detection, human-in-the-loop rate-limit recommendations, and a read-only monitoring assistant).
 
-> **Project Status:** Day 3 — HTTP Proxy Fundamentals (completed).
+> **Project Status:** Day 4 — Redis Foundation & Distributed Rate Limiting (completed).
 
 ## Core Architectural Principle
 
@@ -32,11 +32,3 @@ uvicorn gateshield.main:app --reload
 ```
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the system diagram and configuration reference.
-
-## Reference Repositories & Attribution
-
-During Day 1, the following public repositories were inspected strictly as **architectural learning references**:
-- `https://github.com/rahul-0153/Rate-Limiter`
-- `https://github.com/PYatiM/APIGATE`
-
-Neither repository includes a `LICENSE` file; therefore, no code was copied or redistributed. All GateShield code is written independently from scratch.

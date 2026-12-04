@@ -81,3 +81,20 @@
 - `src/gateshield/mock_upstream.py`, `src/gateshield/main.py`
 - `tests/test_proxy.py`
 - `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`
+
+---
+
+## Day 4 — Redis Foundation and Rate Limiting (2026-12-05)
+
+### What I Learned
+- **Redis Sorted Sets (`ZSET`):** Store unique members scored by epoch timestamp (milliseconds), making range pruning (`ZREMRANGEBYSCORE`) and counting (`ZCARD`) fast and natural for sliding windows.
+- **Why Atomic Lua Scripts Matter:** Executing `ZREMRANGEBYSCORE` → `ZCARD` → conditional `ZADD` → `PEXPIRE` inside one Lua script guarantees no other client request can interleave mid-check, preventing race conditions under concurrent bursts.
+- **Active Key Expiration (`PEXPIRE`):** Setting a TTL equal to the window length ensures inactive client keys are automatically evicted by Redis without memory leaks.
+- **Standard Rate-Limit Headers:** `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `Retry-After` (on `429 Too Many Requests`) tell clients their quota and when to retry.
+
+### Files Created / Modified
+- `pyproject.toml`, `.env.example`, `src/gateshield/core/config.py`
+- `src/gateshield/services/redis_client.py`, `src/gateshield/services/rate_limiter.py`
+- `src/gateshield/api/system.py`, `src/gateshield/api/proxy.py`, `src/gateshield/main.py`
+- `tests/test_rate_limiter.py`
+- `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`

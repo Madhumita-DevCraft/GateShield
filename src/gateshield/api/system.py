@@ -3,9 +3,10 @@
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, Response, status
 
 from gateshield.core.config import Settings, get_settings
+from gateshield.services.redis_client import check_redis_health
 
 router = APIRouter(tags=["system"])
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -18,6 +19,26 @@ async def health_check(settings: SettingsDep) -> dict[str, str]:
         "status": "healthy",
         "service": settings.app_name,
         "environment": settings.app_env,
+        "timestamp": datetime.now(UTC).isoformat(),
+    }
+
+
+@router.get("/health/ready")
+async def readiness_check(
+    request: Request,
+    response: Response,
+    settings: SettingsDep,
+) -> dict[str, str]:
+    """Return gateway readiness including Redis connectivity."""
+    redis_client = getattr(request.app.state, "redis_client", None)
+    redis_status = await check_redis_health(redis_client)
+    is_ready = redis_status == "connected"
+    if not is_ready:
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    return {
+        "status": "ready" if is_ready else "degraded",
+        "service": settings.app_name,
+        "redis": redis_status,
         "timestamp": datetime.now(UTC).isoformat(),
     }
 

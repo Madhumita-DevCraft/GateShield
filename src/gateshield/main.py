@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import FastAPI
+from redis.asyncio import Redis
 
 from gateshield.api.proxy import router as proxy_router
 from gateshield.api.system import router as system_router
@@ -12,11 +13,13 @@ from gateshield.core.config import Settings, get_settings
 from gateshield.core.exceptions import register_exception_handlers
 from gateshield.core.logging import configure_logging
 from gateshield.middleware.request_id import RequestIDMiddleware
+from gateshield.services.redis_client import create_redis_client
 
 
 def create_app(
     settings: Settings | None = None,
     http_client: httpx.AsyncClient | None = None,
+    redis_client: Redis | None = None,
 ) -> FastAPI:
     """Build and configure the GateShield FastAPI application."""
     active_settings = settings or get_settings()
@@ -24,7 +27,9 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
-        owns_client = http_client is None
+        owns_http = http_client is None
+        owns_redis = redis_client is None
+
         client = http_client or httpx.AsyncClient(
             timeout=httpx.Timeout(active_settings.upstream_timeout_seconds),
             limits=httpx.Limits(
@@ -32,12 +37,17 @@ def create_app(
                 max_keepalive_connections=active_settings.proxy_max_keepalive_connections,
             ),
         )
+        r_client = redis_client or create_redis_client(active_settings.redis_url)
+
         application.state.http_client = client
+        application.state.redis_client = r_client
         try:
             yield
         finally:
-            if owns_client:
+            if owns_http:
                 await client.aclose()
+            if owns_redis:
+                await r_client.aclose()
 
     application = FastAPI(
         title=active_settings.app_name,
@@ -51,6 +61,8 @@ def create_app(
         application.dependency_overrides[get_settings] = lambda: active_settings
     if http_client is not None:
         application.state.http_client = http_client
+    if redis_client is not None:
+        application.state.redis_client = redis_client
 
     application.add_middleware(RequestIDMiddleware)
     register_exception_handlers(application)

@@ -1,16 +1,51 @@
-"""Reverse proxy endpoints forwarding `/proxy/*` to the configured upstream."""
+"""Reverse proxy endpoints forwarding `/proxy/*` with distributed rate limiting."""
 
 from typing import Annotated
 
 import httpx
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi.responses import JSONResponse
+from redis.asyncio import Redis
 
 from gateshield.core.config import Settings, get_settings
 from gateshield.services.proxy import ReverseProxyService
+from gateshield.services.rate_limiter import RateLimitRule, SlidingWindowRateLimiter
 
 router = APIRouter(tags=["proxy"])
 
 PROXY_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"]
+
+
+def _extract_client_id(request: Request) -> str:
+    """Identify the caller from headers or fallback to client IP."""
+    header_id = request.headers.get("X-Client-ID") or request.headers.get("X-API-Key")
+    if header_id:
+        return header_id.strip()
+    if request.client and request.client.host:
+        return request.client.host
+    return "anonymous"
+
+
+def _build_rate_limiter(
+    redis_client: Redis,
+    settings: Settings,
+) -> SlidingWindowRateLimiter:
+    default_rule = RateLimitRule(
+        max_requests=settings.rate_limit_default_requests,
+        window_seconds=settings.rate_limit_default_window_seconds,
+    )
+    route_rules = {
+        route: RateLimitRule(
+            max_requests=cfg["max_requests"],
+            window_seconds=cfg["window_seconds"],
+        )
+        for route, cfg in settings.rate_limit_routes.items()
+    }
+    return SlidingWindowRateLimiter(
+        redis_client=redis_client,
+        default_rule=default_rule,
+        route_rules=route_rules,
+    )
 
 
 def get_proxy_service(
@@ -35,15 +70,62 @@ def get_proxy_service(
 
 
 ProxyServiceDep = Annotated[ReverseProxyService, Depends(get_proxy_service)]
+SettingsDep = Annotated[Settings, Depends(get_settings)]
+
+
+async def _handle_proxy_request(
+    upstream_path: str,
+    request: Request,
+    proxy: ReverseProxyService,
+    settings: Settings,
+) -> Response:
+    rate_headers: dict[str, str] = {}
+    redis_client: Redis | None = getattr(request.app.state, "redis_client", None)
+
+    if settings.rate_limit_enabled and redis_client is not None:
+        limiter = _build_rate_limiter(redis_client, settings)
+        result = await limiter.check(
+            client_id=_extract_client_id(request),
+            route=request.url.path,
+        )
+        rate_headers = result.to_headers()
+        if not result.allowed:
+            request_id = getattr(request.state, "request_id", None)
+            return JSONResponse(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                headers=rate_headers,
+                content={
+                    "error": {
+                        "code": "rate_limit_exceeded",
+                        "message": "Rate limit exceeded. Try again later.",
+                        "status_code": status.HTTP_429_TOO_MANY_REQUESTS,
+                        "request_id": request_id,
+                    }
+                },
+            )
+
+    upstream_response = await proxy.forward(request, upstream_path)
+    for key, value in rate_headers.items():
+        upstream_response.headers[key] = value
+    return upstream_response
 
 
 @router.api_route("/proxy", methods=PROXY_METHODS)
-async def proxy_root(request: Request, proxy: ProxyServiceDep) -> Response:
+async def proxy_root(
+    request: Request,
+    proxy: ProxyServiceDep,
+    settings: SettingsDep,
+) -> Response:
     """Forward `/proxy` to the upstream root path."""
-    return await proxy.forward(request, "")
+    return await _handle_proxy_request("", request, proxy, settings)
 
 
 @router.api_route("/proxy/{path:path}", methods=PROXY_METHODS)
-async def proxy_path(path: str, request: Request, proxy: ProxyServiceDep) -> Response:
+async def proxy_path(
+    path: str,
+    request: Request,
+    proxy: ProxyServiceDep,
+    settings: SettingsDep,
+) -> Response:
     """Forward `/proxy/{path}` to the upstream service."""
-    return await proxy.forward(request, path)
+    return await _handle_proxy_request(path, request, proxy, settings)

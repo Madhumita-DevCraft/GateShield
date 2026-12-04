@@ -30,6 +30,13 @@ class Settings(BaseSettings):
     proxy_max_connections: int = Field(default=100, ge=1, le=1000)
     proxy_max_keepalive_connections: int = Field(default=20, ge=1, le=500)
 
+    # Redis & rate limiting settings
+    redis_url: str = "redis://127.0.0.1:6379/0"
+    rate_limit_enabled: bool = True
+    rate_limit_default_requests: int = Field(default=60, ge=1)
+    rate_limit_default_window_seconds: int = Field(default=60, ge=1)
+    rate_limit_routes: dict[str, dict[str, int]] = Field(default_factory=dict)
+
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
