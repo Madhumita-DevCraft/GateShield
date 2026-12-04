@@ -4,10 +4,12 @@ import hmac
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 
 from gateshield.core.config import Settings, get_settings
+from gateshield.db.models import RequestAuditLog
+from gateshield.services.audit import AuditService
 from gateshield.services.auth import ApiClientRecord, ApiKeyService
 from gateshield.services.circuit_breaker import CircuitBreaker
 from gateshield.services.load_balancer import RoundRobinLoadBalancer
@@ -149,3 +151,76 @@ async def circuit_breaker_status(request: Request) -> dict[str, object]:
     if cb is None:
         return {"enabled": False}
     return {"enabled": True, **cb.status_snapshot()}
+
+
+class AuditLogSummary(BaseModel):
+    """Serialized audit log entry for administrative inspection."""
+
+    id: int
+    request_id: str
+    client_id: str | None = None
+    method: str
+    path: str
+    upstream_service: str | None = None
+    status_code: int
+    latency_ms: float
+    rate_limit_decision: str
+    circuit_breaker_state: str
+    created_at: datetime
+
+    @classmethod
+    def from_model(cls, row: RequestAuditLog) -> "AuditLogSummary":
+        return cls(
+            id=row.id,
+            request_id=row.request_id,
+            client_id=row.client_id,
+            method=row.method,
+            path=row.path,
+            upstream_service=row.upstream_service,
+            status_code=row.status_code,
+            latency_ms=row.latency_ms,
+            rate_limit_decision=row.rate_limit_decision,
+            circuit_breaker_state=row.circuit_breaker_state,
+            created_at=row.created_at,
+        )
+
+
+def get_audit_service(request: Request) -> AuditService:
+    """Retrieve the AuditService from application state."""
+    return request.app.state.audit_service
+
+
+AuditServiceDep = Annotated[AuditService, Depends(get_audit_service)]
+
+
+@router.get(
+    "/audit-logs",
+    response_model=list[AuditLogSummary],
+    dependencies=[AdminGuard],
+)
+async def list_audit_logs(
+    audit_service: AuditServiceDep,
+    client_id: str | None = None,
+    status_code: int | None = None,
+    path: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[AuditLogSummary]:
+    """Query recent gateway request audit logs with optional filters."""
+    rows = await audit_service.list_logs(
+        client_id=client_id,
+        status_code=status_code,
+        path=path,
+        limit=limit,
+        offset=offset,
+    )
+    return [AuditLogSummary.from_model(row) for row in rows]
+
+
+@router.get(
+    "/analytics/summary",
+    dependencies=[AdminGuard],
+)
+async def analytics_summary(audit_service: AuditServiceDep) -> dict[str, object]:
+    """Return aggregate traffic, error-rate, and latency analytics."""
+    return await audit_service.get_analytics_summary()

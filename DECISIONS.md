@@ -114,3 +114,13 @@ This document records key architectural and engineering decisions for GateShield
 - **Context:** GateShield uses PostgreSQL in Docker/production for persistent audit logs, client metadata, and AI records, while local student development and CI unit tests should run fast without requiring an external PostgreSQL daemon for every unit test.
 - **Decision:** Use SQLAlchemy 2.0 async ORM (`asyncpg` for PostgreSQL, `aiosqlite` for local/test SQLite) with Alembic async migrations (`alembic/env.py`).
 - **Trade-offs:** Standard ORM types and indexes work across both engines, though PostgreSQL-specific features (if added later) must be tested directly against PostgreSQL integration containers.
+
+---
+
+## ADR-013: Non-Blocking Resilient Audit Logging with Strict Credential Exclusion
+
+- **Date:** 2026-12-05 (Day 10)
+- **Status:** Accepted
+- **Context:** Every proxied request (including `401`, `429`, `502`, `503`, and `504` outcomes) needs an audit trail for debugging, compliance, and downstream anomaly detection, but a database outage must never crash live API traffic or leak client credentials.
+- **Decision:** Record audit metadata (`request_id`, `client_id`, `method`, `path`, `upstream_service`, `status_code`, `latency_ms`, `rate_limit_decision`, `circuit_breaker_state`) in a `finally` block via `AuditService.record_request()`. Never store headers (`Authorization`, `X-API-Key`, `Cookie`, `X-Admin-Key`) or request bodies. Catch `SQLAlchemyError` / DB errors, log `audit.db_write_failed` at `ERROR` level, and return the HTTP response normally.
+- **Trade-offs:** Under a database outage, individual audit rows are dropped rather than buffered indefinitely in memory, trading audit completeness during DB downtime for bounded gateway memory and high availability.

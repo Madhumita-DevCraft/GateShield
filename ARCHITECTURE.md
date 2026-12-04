@@ -35,8 +35,9 @@ flowchart TD
 | `middleware/request_id.py` | `X-Request-ID` propagation and access timing logs | Implemented (Day 2) |
 | `middleware/security_headers.py` | Defensive HTTP security headers on all responses | Implemented (Day 6) |
 | `api/system.py` | `/health`, `/health/ready`, and `/version` endpoints | Implemented (Day 2, 4) |
-| `api/admin.py` | Protected `/admin/clients` API-key management endpoints | Implemented (Day 6) |
-| `api/proxy.py` | `/proxy/*` catch-all reverse proxy routes with auth & rate limiting | Implemented (Day 3–6) |
+| `api/admin.py` | Protected `/admin/*` endpoints (clients, upstreams, circuit breaker, audit logs, analytics) | Implemented (Day 6–10) |
+| `api/proxy.py` | `/proxy/*` catch-all reverse proxy routes with auth, rate limiting & audit logging | Implemented (Day 3–10) |
+| `services/audit.py` | Async `AuditService` for request audit persistence and SQL analytics aggregation | Implemented (Day 10) |
 | `services/auth.py` | CSPRNG API-key generation, HMAC-SHA256 hashing, verification, revocation | Implemented (Day 6) |
 | `services/proxy.py` | Async HTTPX reverse proxy, header filtering, timeout/error handling | Implemented (Day 3, 7) |
 | `services/load_balancer.py` | Round-robin load balancer and active upstream health checker | Implemented (Day 7) |
