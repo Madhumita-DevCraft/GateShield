@@ -281,3 +281,18 @@
 - `src/gateshield/ml/recommendations.py`, `src/gateshield/api/admin.py`, `src/gateshield/main.py`
 - `tests/test_recommendations.py`
 - `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
+
+---
+
+## Day 16 — Read-Only AI Monitoring Assistant (2026-12-05)
+
+### What I Learned
+- **Grounded Telemetry Over Freeform Guessing:** Collecting structured `evidence` first (`analytics`, `recent_anomalies`, `pending_recommendations`, `circuit_breaker`, `upstreams`) prevents hallucinated numbers and lets operators inspect the exact data behind every answer.
+- **Read-Only by Construction:** Giving `MonitoringAssistantService` only read-only dependencies (`AuditService`, read-only SQL `SELECT`s, `status_snapshot()`) guarantees it cannot accidentally mutate rate limits or revoke keys.
+- **Graceful LLM Fallback:** Optional LLM integration (`AI_ASSISTANT_LLM_URL`) degrades cleanly to `grounded_local` if no API key is set or if the external endpoint fails.
+
+### Files Created / Modified
+- `.env.example`, `src/gateshield/core/config.py`
+- `src/gateshield/ml/assistant.py`, `src/gateshield/api/admin.py`, `src/gateshield/main.py`
+- `tests/test_monitoring_assistant.py`
+- `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`

@@ -174,3 +174,13 @@ This document records key architectural and engineering decisions for GateShield
 - **Context:** Letting an anomaly detector automatically tighten rate limits can cause false-positive self-inflicted outages during legitimate traffic spikes (e.g., product launches or marketing campaigns).
 - **Decision:** Store AI-generated rate-limit suggestions in `policy_recommendations` (`0003_policy_recommendations`) with `status="pending"` and a human-readable `rationale`. Active `RateLimitPolicyStore` and `GatewayConfig` rules are updated **only** when an administrator explicitly calls `POST /admin/ai/recommendations/{id}/approve`.
 - **Trade-offs:** Requires human review before a tightening rule takes effect, prioritizing production safety and auditability (`reviewed_by`, `reviewed_at`) over autonomous self-throttling.
+
+---
+
+## ADR-019: Read-Only Grounded AI Monitoring Assistant with Deterministic Fallback
+
+- **Date:** 2026-12-05 (Day 16)
+- **Status:** Accepted
+- **Context:** Operators want natural-language answers about traffic anomalies, latency, errors, and upstream health, without granting an AI assistant any ability to mutate gateway configuration or fail when external LLM APIs are unconfigured.
+- **Decision:** Implement `MonitoringAssistantService` (`ml/assistant.py`) as a strictly read-only service (`read_only: true`) reading `AuditService`, `AnomalyEvent`, `PolicyRecommendation`, `CircuitBreaker`, and `RoundRobinLoadBalancer`. It runs locally via grounded telemetry summarization (`grounded_local`) and optionally calls an OpenAI-compatible LLM (`llm_assisted`) with automatic fallback to `grounded_local` on error.
+- **Trade-offs:** Without an external LLM configured, answers are template-grounded rather than conversational, guaranteeing zero hallucinated metrics and zero external API dependencies.

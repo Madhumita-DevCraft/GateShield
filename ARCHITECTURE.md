@@ -57,6 +57,7 @@ flowchart TD
 | `ml/anomaly_detector.py` | Isolated NumPy Isolation Forest training, scoring & `joblib` persistence | Implemented (Day 13) |
 | `ml/service.py` | Async `IntelligenceService` orchestrating training, scoring & anomaly persistence | Implemented (Day 14) |
 | `ml/recommendations.py` | Human-in-the-loop `RecommendationService` for rate-limit proposals & approvals | Implemented (Day 15) |
+| `ml/assistant.py` | Read-only `MonitoringAssistantService` grounded in live telemetry | Implemented (Day 16) |
 
 ## Configuration Reference
 

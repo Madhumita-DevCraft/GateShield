@@ -18,6 +18,7 @@ from gateshield.core.logging import configure_logging
 from gateshield.db.session import create_async_engine_and_session
 from gateshield.middleware.request_id import RequestIDMiddleware
 from gateshield.middleware.security_headers import SecurityHeadersMiddleware
+from gateshield.ml.assistant import MonitoringAssistantService
 from gateshield.ml.recommendations import RecommendationService
 from gateshield.ml.service import IntelligenceService
 from gateshield.services.audit import AuditService
@@ -176,6 +177,20 @@ def create_app(
             recovery_timeout_seconds=active_settings.circuit_breaker_recovery_timeout_seconds,
         )
         if active_settings.circuit_breaker_enabled
+        else None
+    )
+    application.state.assistant_service = (
+        MonitoringAssistantService(
+            session_factory=session_factory,
+            audit_service=application.state.audit_service,
+            load_balancer=load_balancer,
+            circuit_breaker=application.state.circuit_breaker,
+            llm_url=active_settings.ai_assistant_llm_url,
+            llm_api_key=active_settings.ai_assistant_llm_api_key,
+            llm_model=active_settings.ai_assistant_llm_model,
+            http_client=http_client,
+        )
+        if active_settings.ai_enabled
         else None
     )
     application.state.auth_service = ApiKeyService(

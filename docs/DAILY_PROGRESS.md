@@ -131,3 +131,12 @@
   - Implemented `RecommendationService` (`ml/recommendations.py`) generating `pending` rate-limit proposals from `AnomalyEvent`s and applying changes to `GatewayConfig` + `RateLimitPolicyStore` only upon explicit approval.
   - Added protected `/admin/ai/recommendations/generate`, `/admin/ai/recommendations`, `/approve`, and `/reject` endpoints (`api/admin.py`).
   - Verified 56/56 Pytest tests and Ruff pass.
+
+## Day 16 — Read-Only AI Monitoring Assistant
+- **Branch:** `feature/ai-monitoring-assistant`
+- **Status:** Completed
+- **Summary:**
+  - Implemented read-only `MonitoringAssistantService` (`ml/assistant.py`) grounded in `AuditService`, `AnomalyEvent`, `PolicyRecommendation`, `CircuitBreaker`, and `RoundRobinLoadBalancer`.
+  - Added optional `AI_ASSISTANT_LLM_*` config (`core/config.py`, `.env.example`) with automatic `grounded_local` fallback.
+  - Exposed `X-Admin-Key`-protected `POST /admin/ai/assistant/query` (`api/admin.py`).
+  - Verified 58/58 Pytest tests and Ruff pass.

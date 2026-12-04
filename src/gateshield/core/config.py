@@ -68,6 +68,9 @@ class Settings(BaseSettings):
     ai_window_seconds: int = Field(default=60, ge=10, le=3600)
     ai_contamination: float = Field(default=0.05, gt=0.0, lt=0.5)
     ai_model_path: str | None = None
+    ai_assistant_llm_url: str | None = None
+    ai_assistant_llm_api_key: str | None = None
+    ai_assistant_llm_model: str = "gpt-4o-mini"
 
     @property
     def resolved_upstream_urls(self) -> list[str]:
