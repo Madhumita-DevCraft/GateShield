@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -86,3 +86,31 @@ class RequestAuditLog(Base):
     )
 
     client: Mapped[ApiClient | None] = relationship(back_populates="audit_logs")
+
+
+class AnomalyEvent(Base):
+    """Persisted ML-detected traffic anomaly for a client time window."""
+
+    __tablename__ = "anomaly_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    window_start: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        index=True,
+        nullable=False,
+    )
+    client_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    anomaly_score: Mapped[float] = mapped_column(Float, nullable=False)
+    request_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    error_rate: Mapped[float] = mapped_column(Float, nullable=False)
+    rate_limited_ratio: Mapped[float] = mapped_column(Float, nullable=False)
+    avg_latency_ms: Mapped[float] = mapped_column(Float, nullable=False)
+    p95_latency_ms: Mapped[float] = mapped_column(Float, nullable=False)
+    unique_paths: Mapped[int] = mapped_column(Integer, nullable=False)
+    reasons_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    detected_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        index=True,
+        nullable=False,
+    )

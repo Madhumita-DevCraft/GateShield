@@ -113,3 +113,12 @@
   - Implemented `extract_window_features` and `TrafficWindowFeatures` (`ml/features.py`) to aggregate audit records into 6-dimensional traffic vectors.
   - Implemented `TrafficAnomalyDetector` (`ml/anomaly_detector.py`) using standardized Isolation Forest + 3.5-sigma out-of-distribution guard with `joblib` persistence and baseline-deviation reason tags.
   - Verified 51/51 Pytest tests and Ruff pass.
+
+## Day 14 — ML Intelligence Endpoints and Anomaly Persistence
+- **Branch:** `feature/ml-intelligence-api`
+- **Status:** Completed
+- **Summary:**
+  - Added `AI_ENABLED`, `AI_WINDOW_SECONDS`, `AI_CONTAMINATION`, and `AI_MODEL_PATH` settings (`core/config.py`, `.env.example`).
+  - Added `AnomalyEvent` ORM model (`db/models.py`) and Alembic migration `0002_anomaly_events`.
+  - Implemented `IntelligenceService` (`ml/service.py`) and protected `/admin/ai/train`, `/admin/ai/detect`, and `/admin/ai/anomalies` endpoints (`api/admin.py`).
+  - Verified 54/54 Pytest tests (including AI-disabled proxy isolation) and Ruff pass.

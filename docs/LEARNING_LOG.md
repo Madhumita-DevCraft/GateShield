@@ -250,3 +250,19 @@
 - `src/gateshield/ml/__init__.py`, `features.py`, `anomaly_detector.py`
 - `tests/test_ml_anomaly_detection.py`
 - `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`
+
+---
+
+## Day 14 — ML Intelligence Endpoints and Anomaly Persistence (2026-12-05)
+
+### What I Learned
+- **Schema Evolution with Alembic:** Adding `AnomalyEvent` (`0002_anomaly_events`) on top of `0001_initial_schema` lets production databases upgrade cleanly without dropping existing audit data.
+- **Explicit Lifecycle Errors:** Returning `409 Conflict` when `/admin/ai/detect` is called before training, `400 Bad Request` when training data has `< 5` windows, and `503 Service Unavailable` when `AI_ENABLED=false` makes the AI API predictable for operators.
+- **Gateway-First Isolation Verified:** Disabling the AI layer (`AI_ENABLED=false`) leaves `/proxy/*` completely unaffected (`200 OK`).
+
+### Files Created / Modified
+- `.env.example`, `src/gateshield/core/config.py`
+- `src/gateshield/db/models.py`, `alembic/versions/0002_anomaly_events.py`
+- `src/gateshield/ml/service.py`, `src/gateshield/api/admin.py`, `src/gateshield/main.py`
+- `tests/test_ml_intelligence_api.py`
+- `ARCHITECTURE.md`, `DECISIONS.md`, `README.md`, `docs/DAILY_PROGRESS.md`

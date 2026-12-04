@@ -1,6 +1,7 @@
 """Protected administrative endpoints for managing API clients and keys."""
 
 import hmac
+import json
 from datetime import datetime
 from typing import Annotated
 
@@ -8,7 +9,8 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, s
 from pydantic import BaseModel, Field
 
 from gateshield.core.config import Settings, get_settings
-from gateshield.db.models import RequestAuditLog
+from gateshield.db.models import AnomalyEvent, RequestAuditLog
+from gateshield.ml.service import IntelligenceService
 from gateshield.services.audit import AuditService
 from gateshield.services.auth import ApiClientRecord, ApiKeyService
 from gateshield.services.circuit_breaker import CircuitBreaker
@@ -224,3 +226,117 @@ async def list_audit_logs(
 async def analytics_summary(audit_service: AuditServiceDep) -> dict[str, object]:
     """Return aggregate traffic, error-rate, and latency analytics."""
     return await audit_service.get_analytics_summary()
+
+
+class AnomalyEventSummary(BaseModel):
+    """Serialized persisted traffic anomaly event."""
+
+    id: int
+    window_start: datetime
+    client_id: str
+    anomaly_score: float
+    request_count: int
+    error_rate: float
+    rate_limited_ratio: float
+    avg_latency_ms: float
+    p95_latency_ms: float
+    unique_paths: int
+    reasons: list[str]
+    detected_at: datetime
+
+    @classmethod
+    def from_model(cls, row: AnomalyEvent) -> "AnomalyEventSummary":
+        return cls(
+            id=row.id,
+            window_start=row.window_start,
+            client_id=row.client_id,
+            anomaly_score=row.anomaly_score,
+            request_count=row.request_count,
+            error_rate=row.error_rate,
+            rate_limited_ratio=row.rate_limited_ratio,
+            avg_latency_ms=row.avg_latency_ms,
+            p95_latency_ms=row.p95_latency_ms,
+            unique_paths=row.unique_paths,
+            reasons=json.loads(row.reasons_json or "[]"),
+            detected_at=row.detected_at,
+        )
+
+
+def get_intelligence_service(request: Request) -> IntelligenceService:
+    """Retrieve the IntelligenceService from application state or fail 503 if disabled."""
+    svc: IntelligenceService | None = getattr(request.app.state, "intelligence_service", None)
+    if svc is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI intelligence layer is disabled.",
+        )
+    return svc
+
+
+IntelligenceServiceDep = Annotated[IntelligenceService, Depends(get_intelligence_service)]
+
+
+@router.post(
+    "/ai/train",
+    dependencies=[AdminGuard],
+)
+async def train_anomaly_model(
+    intelligence_service: IntelligenceServiceDep,
+    window_seconds: Annotated[int | None, Query(ge=10, le=3600)] = None,
+    limit: Annotated[int, Query(ge=10, le=10000)] = 5000,
+) -> dict[str, object]:
+    """Train the isolated Isolation Forest model from historical audit logs."""
+    try:
+        return await intelligence_service.train_from_audit_logs(
+            window_seconds=window_seconds,
+            limit=limit,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+
+
+@router.post(
+    "/ai/detect",
+    dependencies=[AdminGuard],
+)
+async def detect_traffic_anomalies(
+    intelligence_service: IntelligenceServiceDep,
+    window_seconds: Annotated[int | None, Query(ge=10, le=3600)] = None,
+    limit: Annotated[int, Query(ge=10, le=10000)] = 2000,
+    persist: bool = True,
+) -> dict[str, object]:
+    """Score recent traffic windows and persist flagged anomaly events."""
+    try:
+        return await intelligence_service.detect_anomalies(
+            window_seconds=window_seconds,
+            limit=limit,
+            persist=persist,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
+
+
+@router.get(
+    "/ai/anomalies",
+    response_model=list[AnomalyEventSummary],
+    dependencies=[AdminGuard],
+)
+async def list_traffic_anomalies(
+    intelligence_service: IntelligenceServiceDep,
+    client_id: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[AnomalyEventSummary]:
+    """List persisted ML-detected traffic anomalies."""
+    rows = await intelligence_service.list_anomalies(
+        client_id=client_id,
+        limit=limit,
+        offset=offset,
+    )
+    return [AnomalyEventSummary.from_model(row) for row in rows]

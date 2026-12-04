@@ -154,3 +154,13 @@ This document records key architectural and engineering decisions for GateShield
 - **Context:** Unsupervised traffic anomaly detection must detect abnormal bursts, error spikes, latency regressions, and path-scanning fanout without requiring labeled attack datasets and without touching the synchronous proxy request path.
 - **Decision:** Implement time-windowed feature extraction (`ml/features.py`) and a pure-NumPy standardized Isolation Forest + 3.5-sigma out-of-distribution guard (`ml/anomaly_detector.py`) in an isolated `gateshield.ml` package, persisted via `joblib` and accompanied by baseline mean/std reason tags (`elevated_request_count`, `high_error_rate`, `latency_spike`, etc.). This avoids blocked Cython `.pyd` extensions under Windows Application Control while keeping the algorithm exact and portable.
 - **Trade-offs:** Isolation Forest assumes the majority of training windows represent normal traffic (`contamination=0.05` by default); if trained during an active outage, baselines would be skewed until retrained on clean traffic.
+
+---
+
+## ADR-017: On-Demand Admin ML Training/Detection Endpoints Isolated from Proxy Path
+
+- **Date:** 2026-12-05 (Day 14)
+- **Status:** Accepted
+- **Context:** Running ML training or inference inline during `/proxy/*` would couple upstream latency and availability to model execution and violate GateShield's Gateway-First principle.
+- **Decision:** Expose protected admin endpoints (`POST /admin/ai/train`, `POST /admin/ai/detect`, `GET /admin/ai/anomalies`) backed by `IntelligenceService` and `anomaly_events` (`alembic` migration `0002_anomaly_events`), controlled by `AI_ENABLED`. When `AI_ENABLED=false`, `/admin/ai/*` returns `503` while `/proxy/*` continues operating normally.
+- **Trade-offs:** Anomaly detection runs on demand (or via external cron/scheduler) rather than on every single packet, trading sub-second alerting for zero proxy-path overhead.
