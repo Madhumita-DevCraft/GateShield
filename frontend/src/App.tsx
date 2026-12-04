@@ -60,8 +60,8 @@ export default function App() {
   const [tourOpen, setTourOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeId>(() => {
     try {
-      const saved = localStorage.getItem("gateshield_theme") as ThemeId | null;
-      return saved ?? "brand";
+      const saved = localStorage.getItem("gateshield_theme");
+      return THEME_OPTIONS.some((t) => t.id === saved) ? (saved as ThemeId) : "brand";
     } catch {
       return "brand";
     }

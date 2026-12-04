@@ -1,9 +1,8 @@
-export type ThemeId = "brand" | "obsidian" | "frost" | "sentinel";
+export type ThemeId = "brand" | "obsidian" | "sentinel";
 
 export const THEME_OPTIONS: { id: ThemeId; label: string; swatch: string }[] = [
   { id: "brand", label: "GateShield Brand", swatch: "#00c8ff" },
   { id: "obsidian", label: "Obsidian & Gold", swatch: "#eab308" },
-  { id: "frost", label: "Nordic Frost (Light)", swatch: "#1d4ed8" },
   { id: "sentinel", label: "Emerald Sentinel", swatch: "#10b981" },
 ];
 
