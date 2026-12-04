@@ -31,8 +31,30 @@ services:
     build:
       context: .
     command: ["uvicorn", "gateshield.mock_upstream:mock_app", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      INSTANCE_ID: mock-upstream-1
     ports:
       - "8001:8001"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  mock-upstream-2:
+    build:
+      context: .
+    command: ["uvicorn", "gateshield.mock_upstream:mock_app", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      INSTANCE_ID: mock-upstream-2
+    ports:
+      - "8002:8001"
     healthcheck:
       test:
         [
@@ -58,13 +80,16 @@ services:
         condition: service_healthy
       mock-upstream:
         condition: service_healthy
+      mock-upstream-2:
+        condition: service_healthy
     environment:
       APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-gateshield}:${POSTGRES_PASSWORD:-gateshield}@postgres:5432/${POSTGRES_DB:-gateshield}
       REDIS_URL: redis://redis:6379/0
       UPSTREAM_BASE_URL: http://mock-upstream:8001
-      UPSTREAM_URLS: '["http://mock-upstream:8001"]'
+      UPSTREAM_URLS: '["http://mock-upstream:8001","http://mock-upstream-2:8001"]'
+      HEALTH_CHECK_INTERVAL_SECONDS: ${HEALTH_CHECK_INTERVAL_SECONDS:-3.0}
       API_KEY_HASH_SECRET: ${API_KEY_HASH_SECRET:-dev-only-hash-secret-change-in-prod}
       ADMIN_API_KEY: ${ADMIN_API_KEY:-dev-admin-key}
       AUTH_REQUIRED: ${AUTH_REQUIRED:-true}

@@ -165,3 +165,10 @@
   - Added full-stack end-to-end platform integration test (`tests/test_end_to_end_platform.py`) exercising Alembic, auth, LB, rate limiting, audit logs, Prometheus, ML train/detect, human-in-the-loop approval, read-only assistant, and key revocation.
   - Polished `README.md` with complete API surface, local setup, and Docker Compose observability instructions.
   - Verified 62/62 Pytest tests, Ruff, Bandit (`0` issues), and `docker compose config --quiet` all pass.
+
+## Post-Release Hardening — PostgreSQL API Keys & Multi-Upstream Load Balancing
+- **Branches:** `feat/db-api-keys`, `feat/multi-upstream-lb`
+- **Status:** Completed
+- **Summary:**
+  - Migrated `ApiKeyService` (`services/auth.py`) to async SQLAlchemy (`api_clients` table), preserving HMAC-SHA256 hashing, constant-time comparison, `503` safe rejection on DB failure, and `request_audit_logs.client_id` foreign-key linking (`65/65` Pytest tests pass; verified live across `gateway` container restarts on PostgreSQL 16).
+  - Added `mock-upstream-2` to `docker-compose.yml`, configured `UPSTREAM_URLS` with both upstreams, and added `X-Upstream-Instance` + `"instance"` identification in `mock_upstream.py` (verified alternating traffic, failover on stop, and automatic recovery on restart).
