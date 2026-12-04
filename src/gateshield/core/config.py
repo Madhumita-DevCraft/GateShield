@@ -63,6 +63,12 @@ class Settings(BaseSettings):
     admin_api_key: str = ""
     security_headers_enabled: bool = True
 
+    # Isolated AI/ML intelligence settings
+    ai_enabled: bool = True
+    ai_window_seconds: int = Field(default=60, ge=10, le=3600)
+    ai_contamination: float = Field(default=0.05, gt=0.0, lt=0.5)
+    ai_model_path: str | None = None
+
     @property
     def resolved_upstream_urls(self) -> list[str]:
         """Return configured upstream URLs or fallback to single upstream_base_url."""

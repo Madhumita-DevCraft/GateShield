@@ -18,6 +18,7 @@ from gateshield.core.logging import configure_logging
 from gateshield.db.session import create_async_engine_and_session
 from gateshield.middleware.request_id import RequestIDMiddleware
 from gateshield.middleware.security_headers import SecurityHeadersMiddleware
+from gateshield.ml.service import IntelligenceService
 from gateshield.services.audit import AuditService
 from gateshield.services.auth import ApiKeyService
 from gateshield.services.circuit_breaker import CircuitBreaker
@@ -148,6 +149,16 @@ def create_app(
     application.state.db_engine = engine
     application.state.db_session_factory = session_factory
     application.state.audit_service = AuditService(session_factory)
+    application.state.intelligence_service = (
+        IntelligenceService(
+            session_factory,
+            window_seconds=active_settings.ai_window_seconds,
+            contamination=active_settings.ai_contamination,
+            model_path=active_settings.ai_model_path,
+        )
+        if active_settings.ai_enabled
+        else None
+    )
     application.state.metrics = GatewayMetrics()
     application.state.load_balancer = load_balancer
     application.state.circuit_breaker = (
