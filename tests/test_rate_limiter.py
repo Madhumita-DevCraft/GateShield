@@ -27,6 +27,7 @@ def _make_gateway_client(
     settings = Settings(
         app_env="test",
         upstream_base_url="http://upstream.local",
+        auth_required=False,
         rate_limit_enabled=True,
         rate_limit_default_requests=default_requests,
         rate_limit_default_window_seconds=default_window,

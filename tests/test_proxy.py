@@ -15,7 +15,11 @@ def anyio_backend() -> str:
 
 
 def _make_gateway_client(upstream_client: httpx.AsyncClient) -> httpx.AsyncClient:
-    settings = Settings(app_env="test", upstream_base_url="http://upstream.local")
+    settings = Settings(
+        app_env="test",
+        upstream_base_url="http://upstream.local",
+        auth_required=False,
+    )
     app = create_app(settings=settings, http_client=upstream_client)
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
     return httpx.AsyncClient(transport=transport, base_url="http://gateway.local")

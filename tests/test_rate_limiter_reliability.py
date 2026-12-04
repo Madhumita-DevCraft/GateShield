@@ -55,6 +55,7 @@ async def test_redis_unavailable_fail_open_allows_with_degraded_header(
     settings = Settings(
         app_env="test",
         upstream_base_url="http://upstream.local",
+        auth_required=False,
         rate_limit_enabled=True,
         rate_limit_fail_policy="fail_open",
         rate_limit_redis_retries=0,
@@ -85,6 +86,7 @@ async def test_redis_unavailable_fail_closed_returns_503() -> None:
     settings = Settings(
         app_env="test",
         upstream_base_url="http://upstream.local",
+        auth_required=False,
         rate_limit_enabled=True,
         rate_limit_fail_policy="fail_closed",
         rate_limit_redis_retries=0,
