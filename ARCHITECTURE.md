@@ -43,9 +43,9 @@ flowchart TD
 | `services/proxy.py` | Async HTTPX reverse proxy, header filtering, timeout/error handling | Implemented (Day 3, 7) |
 | `services/load_balancer.py` | Round-robin load balancer and active upstream health checker | Implemented (Day 7) |
 | `services/circuit_breaker.py` | In-memory 3-state (`CLOSED`/`OPEN`/`HALF_OPEN`) circuit breaker | Implemented (Day 8) |
-| `db/models.py` | SQLAlchemy 2.0 ORM models (`ApiClient`, `GatewayConfig`, `RequestAuditLog`, `AnomalyEvent`) | Implemented (Day 9, 14) |
+| `db/models.py` | SQLAlchemy 2.0 ORM models (`ApiClient`, `GatewayConfig`, `RequestAuditLog`, `AnomalyEvent`, `PolicyRecommendation`) | Implemented (Day 9, 14–15) |
 | `db/session.py` | Async SQLAlchemy engine, session factory, and DB health check | Implemented (Day 9) |
-| `alembic/` | Database schema migrations (`0001_initial_schema`, `0002_anomaly_events`) | Implemented (Day 9, 14) |
+| `alembic/` | Database schema migrations (`0001_initial_schema`, `0002_anomaly_events`, `0003_policy_recommendations`) | Implemented (Day 9, 14–15) |
 | `services/redis_client.py` | Async Redis client lifecycle and readiness ping | Implemented (Day 4) |
 | `services/rate_limiter.py` | Atomic Redis Lua sliding-window rate limiter (`ZSET`), retries & fail policies | Implemented (Day 4–5) |
 | `services/rate_limit_store.py` | Persistent JSON-backed rate-limit policy store | Implemented (Day 5) |
@@ -56,6 +56,7 @@ flowchart TD
 | `ml/features.py` | Time-windowed traffic feature extraction from audit records | Implemented (Day 13) |
 | `ml/anomaly_detector.py` | Isolated NumPy Isolation Forest training, scoring & `joblib` persistence | Implemented (Day 13) |
 | `ml/service.py` | Async `IntelligenceService` orchestrating training, scoring & anomaly persistence | Implemented (Day 14) |
+| `ml/recommendations.py` | Human-in-the-loop `RecommendationService` for rate-limit proposals & approvals | Implemented (Day 15) |
 
 ## Configuration Reference
 

@@ -114,3 +114,37 @@ class AnomalyEvent(Base):
         index=True,
         nullable=False,
     )
+
+
+class PolicyRecommendation(Base):
+    """Human-in-the-loop rate-limit policy recommendation generated from anomalies."""
+
+    __tablename__ = "policy_recommendations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    anomaly_event_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("anomaly_events.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
+    )
+    client_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    route_pattern: Mapped[str] = mapped_column(String(255), nullable=False)
+    current_max_requests: Mapped[int] = mapped_column(Integer, nullable=False)
+    recommended_max_requests: Mapped[int] = mapped_column(Integer, nullable=False)
+    window_seconds: Mapped[int] = mapped_column(Integer, nullable=False)
+    rationale: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(32),
+        default="pending",
+        index=True,
+        nullable=False,
+    )
+    reviewed_by: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        index=True,
+        nullable=False,
+    )

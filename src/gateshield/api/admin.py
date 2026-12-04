@@ -9,7 +9,8 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, s
 from pydantic import BaseModel, Field
 
 from gateshield.core.config import Settings, get_settings
-from gateshield.db.models import AnomalyEvent, RequestAuditLog
+from gateshield.db.models import AnomalyEvent, PolicyRecommendation, RequestAuditLog
+from gateshield.ml.recommendations import RecommendationService
 from gateshield.ml.service import IntelligenceService
 from gateshield.services.audit import AuditService
 from gateshield.services.auth import ApiClientRecord, ApiKeyService
@@ -340,3 +341,158 @@ async def list_traffic_anomalies(
         offset=offset,
     )
     return [AnomalyEventSummary.from_model(row) for row in rows]
+
+
+class PolicyRecommendationSummary(BaseModel):
+    """Serialized human-in-the-loop rate-limit recommendation."""
+
+    id: int
+    anomaly_event_id: int | None = None
+    client_id: str
+    route_pattern: str
+    current_max_requests: int
+    recommended_max_requests: int
+    window_seconds: int
+    rationale: str
+    status: str
+    reviewed_by: str | None = None
+    reviewed_at: datetime | None = None
+    created_at: datetime
+
+    @classmethod
+    def from_model(cls, row: PolicyRecommendation) -> "PolicyRecommendationSummary":
+        return cls(
+            id=row.id,
+            anomaly_event_id=row.anomaly_event_id,
+            client_id=row.client_id,
+            route_pattern=row.route_pattern,
+            current_max_requests=row.current_max_requests,
+            recommended_max_requests=row.recommended_max_requests,
+            window_seconds=row.window_seconds,
+            rationale=row.rationale,
+            status=row.status,
+            reviewed_by=row.reviewed_by,
+            reviewed_at=row.reviewed_at,
+            created_at=row.created_at,
+        )
+
+
+class RecommendationReviewRequest(BaseModel):
+    """Optional reviewer metadata for approving or rejecting a recommendation."""
+
+    reviewed_by: str = Field(default="admin", min_length=1, max_length=120)
+
+
+def get_recommendation_service(request: Request) -> RecommendationService:
+    """Retrieve the RecommendationService from application state or fail 503."""
+    svc: RecommendationService | None = getattr(
+        request.app.state,
+        "recommendation_service",
+        None,
+    )
+    if svc is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI recommendation service is disabled.",
+        )
+    return svc
+
+
+RecommendationServiceDep = Annotated[
+    RecommendationService,
+    Depends(get_recommendation_service),
+]
+
+
+@router.post(
+    "/ai/recommendations/generate",
+    response_model=list[PolicyRecommendationSummary],
+    dependencies=[AdminGuard],
+)
+async def generate_recommendations(
+    recommendation_service: RecommendationServiceDep,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> list[PolicyRecommendationSummary]:
+    """Generate pending rate-limit recommendations from recent anomaly events."""
+    rows = await recommendation_service.generate_from_anomalies(limit=limit)
+    return [PolicyRecommendationSummary.from_model(row) for row in rows]
+
+
+@router.get(
+    "/ai/recommendations",
+    response_model=list[PolicyRecommendationSummary],
+    dependencies=[AdminGuard],
+)
+async def list_recommendations(
+    recommendation_service: RecommendationServiceDep,
+    status_filter: Annotated[str | None, Query(alias="status")] = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[PolicyRecommendationSummary]:
+    """List pending, approved, or rejected rate-limit recommendations."""
+    rows = await recommendation_service.list_recommendations(
+        status_filter=status_filter,
+        limit=limit,
+        offset=offset,
+    )
+    return [PolicyRecommendationSummary.from_model(row) for row in rows]
+
+
+@router.post(
+    "/ai/recommendations/{recommendation_id}/approve",
+    response_model=PolicyRecommendationSummary,
+    dependencies=[AdminGuard],
+)
+async def approve_recommendation(
+    recommendation_id: int,
+    recommendation_service: RecommendationServiceDep,
+    payload: RecommendationReviewRequest | None = None,
+) -> PolicyRecommendationSummary:
+    """Approve a pending recommendation and apply the new rate limit."""
+    reviewer = payload.reviewed_by if payload is not None else "admin"
+    try:
+        row = await recommendation_service.approve_recommendation(
+            recommendation_id,
+            reviewed_by=reviewer,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Recommendation not found.",
+        )
+    return PolicyRecommendationSummary.from_model(row)
+
+
+@router.post(
+    "/ai/recommendations/{recommendation_id}/reject",
+    response_model=PolicyRecommendationSummary,
+    dependencies=[AdminGuard],
+)
+async def reject_recommendation(
+    recommendation_id: int,
+    recommendation_service: RecommendationServiceDep,
+    payload: RecommendationReviewRequest | None = None,
+) -> PolicyRecommendationSummary:
+    """Reject a pending recommendation without modifying active rate limits."""
+    reviewer = payload.reviewed_by if payload is not None else "admin"
+    try:
+        row = await recommendation_service.reject_recommendation(
+            recommendation_id,
+            reviewed_by=reviewer,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Recommendation not found.",
+        )
+    return PolicyRecommendationSummary.from_model(row)

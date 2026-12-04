@@ -122,3 +122,12 @@
   - Added `AnomalyEvent` ORM model (`db/models.py`) and Alembic migration `0002_anomaly_events`.
   - Implemented `IntelligenceService` (`ml/service.py`) and protected `/admin/ai/train`, `/admin/ai/detect`, and `/admin/ai/anomalies` endpoints (`api/admin.py`).
   - Verified 54/54 Pytest tests (including AI-disabled proxy isolation) and Ruff pass.
+
+## Day 15 — Human-in-the-Loop Rate-Limit Recommendations
+- **Branch:** `feature/ai-recommendations`
+- **Status:** Completed
+- **Summary:**
+  - Added `PolicyRecommendation` ORM model (`db/models.py`) and Alembic migration `0003_policy_recommendations`.
+  - Implemented `RecommendationService` (`ml/recommendations.py`) generating `pending` rate-limit proposals from `AnomalyEvent`s and applying changes to `GatewayConfig` + `RateLimitPolicyStore` only upon explicit approval.
+  - Added protected `/admin/ai/recommendations/generate`, `/admin/ai/recommendations`, `/approve`, and `/reject` endpoints (`api/admin.py`).
+  - Verified 56/56 Pytest tests and Ruff pass.

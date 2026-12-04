@@ -164,3 +164,13 @@ This document records key architectural and engineering decisions for GateShield
 - **Context:** Running ML training or inference inline during `/proxy/*` would couple upstream latency and availability to model execution and violate GateShield's Gateway-First principle.
 - **Decision:** Expose protected admin endpoints (`POST /admin/ai/train`, `POST /admin/ai/detect`, `GET /admin/ai/anomalies`) backed by `IntelligenceService` and `anomaly_events` (`alembic` migration `0002_anomaly_events`), controlled by `AI_ENABLED`. When `AI_ENABLED=false`, `/admin/ai/*` returns `503` while `/proxy/*` continues operating normally.
 - **Trade-offs:** Anomaly detection runs on demand (or via external cron/scheduler) rather than on every single packet, trading sub-second alerting for zero proxy-path overhead.
+
+---
+
+## ADR-018: Human-in-the-Loop Rate-Limit Policy Recommendations (Never Auto-Apply)
+
+- **Date:** 2026-12-05 (Day 15)
+- **Status:** Accepted
+- **Context:** Letting an anomaly detector automatically tighten rate limits can cause false-positive self-inflicted outages during legitimate traffic spikes (e.g., product launches or marketing campaigns).
+- **Decision:** Store AI-generated rate-limit suggestions in `policy_recommendations` (`0003_policy_recommendations`) with `status="pending"` and a human-readable `rationale`. Active `RateLimitPolicyStore` and `GatewayConfig` rules are updated **only** when an administrator explicitly calls `POST /admin/ai/recommendations/{id}/approve`.
+- **Trade-offs:** Requires human review before a tightening rule takes effect, prioritizing production safety and auditability (`reviewed_by`, `reviewed_at`) over autonomous self-throttling.
