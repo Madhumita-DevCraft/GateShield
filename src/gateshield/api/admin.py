@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from gateshield.core.config import Settings, get_settings
 from gateshield.services.auth import ApiClientRecord, ApiKeyService
+from gateshield.services.circuit_breaker import CircuitBreaker
 from gateshield.services.load_balancer import RoundRobinLoadBalancer
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -136,3 +137,15 @@ async def list_upstreams(request: Request) -> list[dict[str, object]]:
     if lb is None:
         return []
     return lb.status_snapshot()
+
+
+@router.get(
+    "/circuit-breaker",
+    dependencies=[AdminGuard],
+)
+async def circuit_breaker_status(request: Request) -> dict[str, object]:
+    """Return current circuit-breaker state and failure counters."""
+    cb: CircuitBreaker | None = getattr(request.app.state, "circuit_breaker", None)
+    if cb is None:
+        return {"enabled": False}
+    return {"enabled": True, **cb.status_snapshot()}

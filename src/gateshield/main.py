@@ -17,6 +17,7 @@ from gateshield.core.logging import configure_logging
 from gateshield.middleware.request_id import RequestIDMiddleware
 from gateshield.middleware.security_headers import SecurityHeadersMiddleware
 from gateshield.services.auth import ApiKeyService
+from gateshield.services.circuit_breaker import CircuitBreaker
 from gateshield.services.load_balancer import RoundRobinLoadBalancer
 from gateshield.services.rate_limit_store import RateLimitPolicyStore
 from gateshield.services.rate_limiter import RateLimitRule
@@ -120,6 +121,14 @@ def create_app(
     )
 
     application.state.load_balancer = load_balancer
+    application.state.circuit_breaker = (
+        CircuitBreaker(
+            failure_threshold=active_settings.circuit_breaker_failure_threshold,
+            recovery_timeout_seconds=active_settings.circuit_breaker_recovery_timeout_seconds,
+        )
+        if active_settings.circuit_breaker_enabled
+        else None
+    )
     application.state.auth_service = ApiKeyService(
         hash_secret=active_settings.api_key_hash_secret,
     )

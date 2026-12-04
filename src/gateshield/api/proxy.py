@@ -9,6 +9,7 @@ from redis.asyncio import Redis
 
 from gateshield.core.config import Settings, get_settings
 from gateshield.services.auth import ApiKeyService
+from gateshield.services.circuit_breaker import CircuitBreaker
 from gateshield.services.load_balancer import RoundRobinLoadBalancer
 from gateshield.services.proxy import ReverseProxyService
 from gateshield.services.rate_limit_store import RateLimitPolicyStore
@@ -108,10 +109,16 @@ def get_proxy_service(
         "load_balancer",
         None,
     )
+    circuit_breaker: CircuitBreaker | None = getattr(
+        request.app.state,
+        "circuit_breaker",
+        None,
+    )
     return ReverseProxyService(
         http_client=http_client,
         upstream_base_url=settings.upstream_base_url,
         load_balancer=load_balancer,
+        circuit_breaker=circuit_breaker,
     )
 
 
