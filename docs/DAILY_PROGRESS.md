@@ -172,3 +172,11 @@
 - **Summary:**
   - Migrated `ApiKeyService` (`services/auth.py`) to async SQLAlchemy (`api_clients` table), preserving HMAC-SHA256 hashing, constant-time comparison, `503` safe rejection on DB failure, and `request_audit_logs.client_id` foreign-key linking (`65/65` Pytest tests pass; verified live across `gateway` container restarts on PostgreSQL 16).
   - Added `mock-upstream-2` to `docker-compose.yml`, configured `UPSTREAM_URLS` with both upstreams, and added `X-Upstream-Instance` + `"instance"` identification in `mock_upstream.py` (verified alternating traffic, failover on stop, and automatic recovery on restart).
+
+## Post-Release Verification — Circuit Breaker, Locust Benchmark & Documentation
+- **Branches:** `feat/circuit-breaker-check`, `perf/locust-results`, `docs/final-readme-update`
+- **Status:** Completed
+- **Summary:**
+  - Verified `CircuitBreaker` `CLOSED -> OPEN -> HALF_OPEN -> CLOSED` in Pytest (`4/4`) and live against Docker Compose via `/proxy/status/503` + `31s` recovery probe.
+  - Ran `locust==2.32.4` in `python:3.12-slim` against `http://gateway:8000` (20 users, 20s, 5 API keys, default `60 req/60s` limit): `1,052` total requests (`683` `429`s, `300` proxied `200`s, `69` `/health` `200`s, `0` server failures; mixed latency `22 ms` p50 / `120 ms` p95), recorded in `load_tests/RESULTS.md`.
+  - Updated `README.md`, `DECISIONS.md` (ADR-023), and `docs/DAILY_PROGRESS.md`.
