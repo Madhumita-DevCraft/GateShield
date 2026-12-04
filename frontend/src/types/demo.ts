@@ -62,3 +62,27 @@ export interface Explanation {
   whyItMatters: string;
   technicalDetails?: string;
 }
+
+export interface DemoActivityRow {
+  id: number;
+  request_id: string;
+  method: string;
+  path: string;
+  upstream_service: string | null;
+  status_code: number;
+  latency_ms: number;
+  rate_limit_decision: string | null;
+  circuit_breaker_state: string | null;
+  created_at: string;
+}
+
+export interface DemoActivityResponse {
+  summary: {
+    total_requests: number;
+    error_requests: number;
+    avg_latency_ms: number;
+    max_latency_ms?: number;
+    status_breakdown?: Record<string, number>;
+  };
+  recent: DemoActivityRow[];
+}

@@ -1,4 +1,10 @@
-import type { DemoSession, DemoStatus, OutcomeKind, ProxyCallResult } from "../types/demo";
+import type {
+  DemoActivityResponse,
+  DemoSession,
+  DemoStatus,
+  OutcomeKind,
+  ProxyCallResult,
+} from "../types/demo";
 
 const SESSION_KEY = "gateshield_demo_session";
 
@@ -54,6 +60,14 @@ export async function fetchDemoStatus(): Promise<DemoStatus> {
     );
   }
   return (await resp.json()) as DemoStatus;
+}
+
+export async function fetchDemoActivity(limit = 12): Promise<DemoActivityResponse> {
+  const resp = await fetch(`/api/demo/activity?limit=${limit}`);
+  if (!resp.ok) {
+    throw new Error(`Could not load database activity (${resp.status}).`);
+  }
+  return (await resp.json()) as DemoActivityResponse;
 }
 
 function classifyOutcome(statusCode: number): OutcomeKind {

@@ -18,6 +18,11 @@ import {
 } from "./api/gateway";
 import { GateScene3D, type SceneParticle } from "./components/GateScene3D";
 import { JourneySection } from "./components/JourneySection";
+import { WelcomeSection } from "./components/WelcomeSection";
+import { ServersSection } from "./components/ServersSection";
+import { IdCardsSection } from "./components/IdCardsSection";
+import { ActivitySection } from "./components/ActivitySection";
+import { UnderTheHoodSection } from "./components/UnderTheHoodSection";
 import type {
   DemoSession,
   DemoStatus,
@@ -293,6 +298,40 @@ export default function App() {
     }
   };
 
+  const handleTestAlternating = async () => {
+    setBusy(true);
+    try {
+      const current = await getValidSession();
+      const serversSeen: string[] = [];
+      for (let i = 0; i < 4; i++) {
+        const res = await sendGatewayRequest("/proxy/echo", current.api_key);
+        const srv = res.upstreamInstance ?? "gateway";
+        serversSeen.push(srv);
+        recordOutcome(
+          res.outcome,
+          res.statusCode,
+          res.upstreamInstance,
+          res.latencyMs,
+          res.outcome === "allowed" ? "Alternating check" : "Blocked",
+          res.message
+        );
+      }
+      await refreshStatus();
+      setExplanation({
+        title: "Alternating traffic between servers",
+        whatIDid: "Sent 4 genuine requests one after another.",
+        whatHappened: `Responses came from: ${serversSeen.join(" -> ")}.`,
+        whyItMatters:
+          "Sharing work evenly keeps neither server overloaded and makes failover seamless.",
+        technicalDetails: "RoundRobinLoadBalancer across healthy upstreams",
+      });
+    } catch (err) {
+      setBackendError(err instanceof Error ? err.message : "Request failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleResetView = () => {
     setCounters({ allowed: 0, fake_id: 0, rate_limited: 0, unavailable: 0 });
     setTimeline([]);
@@ -324,7 +363,7 @@ export default function App() {
             <div>
               <h1 className="text-lg font-bold tracking-tight">GateShield Live Demo</h1>
               <p className="text-xs text-slate-400">
-                Smart API Gateway — Stage 1 Interactive Playground
+                Interactive 3D API Gateway Walkthrough
               </p>
             </div>
           </div>
@@ -362,6 +401,27 @@ export default function App() {
             </button>
           </div>
         </div>
+        <nav className="border-t border-slate-800/60 bg-slate-950/60">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-6 py-2 text-xs text-slate-300">
+            {[
+              { href: "#welcome", label: "1. Welcome" },
+              { href: "#journey", label: "2. Journey" },
+              { href: "#playground", label: "3. Live Playground" },
+              { href: "#servers", label: "4. Servers" },
+              { href: "#id-cards", label: "5. ID Cards" },
+              { href: "#activity", label: "6. Activity" },
+              { href: "#under-the-hood", label: "8. Under the Hood" },
+            ].map((nav) => (
+              <a
+                key={nav.href}
+                href={nav.href}
+                className="rounded-lg px-2.5 py-1 transition hover:bg-slate-800 hover:text-cyan-300"
+              >
+                {nav.label}
+              </a>
+            ))}
+          </div>
+        </nav>
       </header>
 
       <main className="mx-auto max-w-7xl space-y-6 px-6 py-6">
@@ -375,7 +435,20 @@ export default function App() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Section 1: Welcome */}
+        <WelcomeSection
+          onTryLive={() =>
+            document.getElementById("playground")?.scrollIntoView({ behavior: "smooth" })
+          }
+        />
+
+        {/* Section 2: Animated Journey of a Request */}
+        <div id="journey">
+          <JourneySection />
+        </div>
+
+        {/* Section 3: Live Playground */}
+        <div id="playground" className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left: 3D/2D Scene + Counters */}
           <div className="space-y-4 lg:col-span-7">
             <GateScene3D
@@ -495,7 +568,20 @@ export default function App() {
         </div>
 
         {/* Bottom Row: Activity Timeline + PowerShell Server Commands */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Section 1: Welcome */}
+        <WelcomeSection
+          onTryLive={() =>
+            document.getElementById("playground")?.scrollIntoView({ behavior: "smooth" })
+          }
+        />
+
+        {/* Section 2: Animated Journey of a Request */}
+        <div id="journey">
+          <JourneySection />
+        </div>
+
+        {/* Section 3: Live Playground */}
+        <div id="playground" className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 lg:col-span-7">
             <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-400">
               Activity Timeline (Real Responses)
@@ -567,8 +653,27 @@ export default function App() {
           </div>
         </div>
 
-        {/* Section 2: Animated Journey of a Request */}
-        <JourneySection />
+        {/* Section 4: Servers & Failover */}
+        <ServersSection
+          status={status}
+          busy={busy}
+          onTestAlternating={handleTestAlternating}
+          onCopyCommand={(cmd) => void copyCommand(cmd)}
+          copiedCmd={copiedCmd}
+        />
+
+        {/* Section 5: ID Cards (API Keys) */}
+        <IdCardsSection
+          session={session}
+          onCopyCommand={(cmd) => void copyCommand(cmd)}
+          copiedCmd={copiedCmd}
+        />
+
+        {/* Section 6: Activity & Grafana */}
+        <ActivitySection counters={counters} />
+
+        {/* Section 8: Under the Hood */}
+        <UnderTheHoodSection />
       </main>
     </div>
   );
